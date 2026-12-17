@@ -81,7 +81,7 @@ async function main() {
       // Fichier plat en plus du dossier (ex: comment-ca-marche.html en plus de
       // comment-ca-marche/index.html) : filet de sécurité pour les hébergeurs/outils locaux
       // (ex: vite preview) qui ne résolvent pas tous l'index d'un dossier sans slash final —
-      // Netlify le fait nativement, mais autant ne pas en dépendre.
+      // Cloudflare Pages le fait nativement, mais autant ne pas en dépendre.
       if (page.outFile !== 'index.html' && page.outFile.endsWith('/index.html')) {
         const flatPath = outPath.replace(/\/index\.html$/, '.html')
         await writeFile(flatPath, finalHtml, 'utf-8')

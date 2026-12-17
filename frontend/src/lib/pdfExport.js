@@ -640,7 +640,7 @@ const LOGO_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" 
 </svg>`
 const LOGO_DATA = 'data:image/svg+xml;base64,' + btoa(LOGO_SVG)
 
-// Images de marque (servies statiquement par Vite/Netlify). Base URL absolue reconstruite
+// Images de marque (servies statiquement par Vite/Cloudflare Pages). Base URL absolue reconstruite
 // à l'export pour que pptxgenjs puisse fetcher côté client.
 const IMG = {
   hero: '/assets/ai-images/lucid-origin_a_surreal_and_vibrant_cinematic_photo_of_Abstract_tech_hero_image_geometric_shap-0.jpg',

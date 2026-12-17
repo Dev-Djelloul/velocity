@@ -105,7 +105,7 @@ VelocityLaunch transforme une idée de produit en plan de lancement actionnable 
 | Export | `html2canvas`, `pdfmake`, `pptxgenjs` |
 | Formulaire de contact | Web3Forms (envoi direct sans backend dédié) |
 | SEO | Meta tags/Open Graph, robots.txt + sitemap.xml, prérendu HTML statique des pages publiques |
-| Hébergement frontend | Netlify |
+| Hébergement frontend | Cloudflare Pages |
 | Hébergement backend | Cloudflare Workers |
 
 ## Architecture
@@ -113,7 +113,7 @@ VelocityLaunch transforme une idée de produit en plan de lancement actionnable 
 ```
                     ┌─────────────────────┐
                     │   Frontend (React)  │
-                    │  Netlify — statique  │
+                    │ Cloudflare Pages     │
                     └──────────┬───────────┘
                                │ POST /  (JSON questionnaire)
                                ▼
@@ -235,7 +235,7 @@ Bindings déclarés dans `wrangler.toml` : KV `AI_USAGE` (suivi de consommation 
 
 ## Déploiement
 
-- **Frontend** : déployé automatiquement par Netlify à chaque push sur `main`. Configuration dans `netlify.toml` — build depuis `frontend/` (`npm run build`, qui enchaîne `vite build` puis le prérendu des pages publiques), publication du dossier `dist`.
+- **Frontend** : déployé automatiquement par Cloudflare Pages (projet `velocity-launch`) à chaque push sur `main`. Réglages dans le dashboard Cloudflare — répertoire racine `frontend/`, variables `VITE_*` à renseigner côté projet, build `npm run build` (`npm run build`, qui enchaîne `vite build` puis le prérendu des pages publiques), publication du dossier `dist`.
 - **Backend** : déploiement **manuel**, jamais automatique. Depuis `backend/` :
   ```bash
   npm run deploy
@@ -254,7 +254,8 @@ velocity/
 │   │   └── styles/              # CSS par composant
 │   ├── scripts/prerender.mjs    # Génère le HTML statique des pages publiques après le build
 │   ├── assets/                  # Design system de référence
-│   └── public/                  # robots.txt, sitemap.xml, _redirects (fallback SPA Netlify)
+│   ├── functions/               # Pages Functions : meta OG des liens de partage (/s/*) et proxy /og/*
+│   └── public/                  # robots.txt, sitemap.xml, _redirects, _headers
 ├── backend/                     # Cloudflare Worker
 │   ├── migrations/              # Schéma D1 (comptes, crédits, tokens OAuth)
 │   └── src/
@@ -268,8 +269,7 @@ velocity/
 │           ├── jira/            # Sync Jira (OAuth + API)
 │           └── github/          # Sync GitHub (OAuth + API)
 ├── docs/                        # Documentation technique (checklist SEO...)
-├── start.sh                     # Lance frontend + backend en local
-└── netlify.toml                 # Configuration de déploiement frontend
+└── start.sh                     # Lance frontend + backend en local
 ```
 
 ## Internationalisation
