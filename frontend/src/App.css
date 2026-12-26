@@ -32,8 +32,8 @@
 }
 
 @media (max-width: 480px) {
-  .header-brand-btn .brand-lockup {
-    gap: 0.4rem;
+  .header-brand-btn .wordmark-icon {
+    margin-right: -8px;
   }
 
   .header-brand-btn .wordmark {
