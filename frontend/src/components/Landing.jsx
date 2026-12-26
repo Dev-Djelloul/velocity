@@ -45,10 +45,10 @@ export default function Landing({ lang, onStartClick, onOpenDemo, onDiscoverClic
   ]
 
   const stats = [
-    { number: '2.5k+', label: tLanding(lang, 'stats.generated') },
-    { number: '4.9★', label: tLanding(lang, 'stats.rating') },
-    { number: '95%', label: tLanding(lang, 'stats.satisfaction') },
-    { number: '5–15', label: tLanding(lang, 'stats.avgTime') }
+    { number: '5–15', label: tLanding(lang, 'stats.avgTime') },
+    { number: '6', label: tLanding(lang, 'stats.deliverables') },
+    { number: '3', label: tLanding(lang, 'stats.freePlans') },
+    { number: 'Pro', label: tLanding(lang, 'stats.exports') }
   ]
 
   return (
@@ -272,11 +272,16 @@ export default function Landing({ lang, onStartClick, onOpenDemo, onDiscoverClic
         </div>
       </section>
 
-      {/* Testimonials */}
+      {/* Mot du créateur */}
       <section className="testimonials-section">
         <div className="section-header">
-          <h2>{tLanding(lang, 'testimonials.title')}</h2>
-          <p>{tLanding(lang, 'testimonials.subtitle')}</p>
+          <h2>{tLanding(lang, 'founder.title')}</h2>
+        </div>
+
+        <div className="founder-note">
+          <p>{tLanding(lang, 'founder.why')}</p>
+          <p>{tLanding(lang, 'founder.invite')}</p>
+          <p className="founder-signature">{tLanding(lang, 'founder.signature')}</p>
         </div>
 
         {images.teamFounders && (

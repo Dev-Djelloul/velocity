@@ -13,9 +13,9 @@ export const landingTranslations = {
       terminal: '$ velocity launch --plan produit --priorités claires'
     },
     stats: {
-      generated: 'Plans générés',
-      rating: 'Note moyenne',
-      satisfaction: 'Taux de satisfaction',
+      deliverables: 'livrables par plan',
+      freePlans: 'plans gratuits',
+      exports: 'export Notion, Jira et GitHub',
       avgTime: 'minutes · questionnaire'
     },
     controlCard: {
@@ -69,23 +69,27 @@ export const landingTranslations = {
       title: 'Votre contexte change, le cadre reste solide',
       subtitle: 'VelocityLaunch adapte la roadmap, les KPIs et la stratégie au domaine d\'activité que vous décrivez.'
     },
-    testimonials: {
-      title: 'Gagnez deux jours de planning',
-      subtitle: 'Rejoignez les entrepreneurs qui utilisent VelocityLaunch pour gagner du temps, structurer leurs décisions et lancer avec plus de clarté.',
-      testimonial1: {
-        quote: 'VelocityLaunch m\'a fait gagner 2 jours de planning. Précieux !',
-        author: 'Sarah M.',
-        role: 'Founder, FinTech'
+    founder: {
+      title: 'Pourquoi j’ai créé VelocityLaunch',
+      why: 'Préparer un lancement oblige souvent à jongler entre un business plan, un plan marketing et un backlog, chacun dans son outil. J’ai créé VelocityLaunch pour les réunir : vous répondez à un questionnaire et vous repartez avec un seul plan, à exécuter, ajuster et partager.',
+      invite: 'Le produit évolue en continu. Essayez-le sur votre propre projet : c’est le meilleur moyen de juger ce qu’il vaut.',
+      signature: 'Djelloul Abid, créateur de VelocityLaunch'
+    },
+    useCases: {
+      title: 'Pour qui ?',
+      subtitle: 'Trois situations dans lesquelles VelocityLaunch peut vous aider.',
+      label: 'Cas d’usage',
+      case1: {
+        title: 'Vous lancez votre premier produit',
+        desc: 'Décrivez votre idée et repartez avec une roadmap découpée en sprints, des priorités et un budget marketing à ajuster.'
       },
-      testimonial2: {
-        quote: 'Le meilleur outil pour structurer un lancement. Très intuitif.',
-        author: 'Marc L.',
-        role: 'Product Manager, SaaS'
+      case2: {
+        title: 'Vous pilotez un lancement en équipe',
+        desc: 'Partez d’un seul questionnaire : backlog, sprints et KPIs se retrouvent au même endroit, à partager et faire évoluer.'
       },
-      testimonial3: {
-        quote: 'Recommandé à tous les fondateurs. Des roadmaps limpides.',
-        author: 'Emma T.',
-        role: 'CTO, E-commerce'
+      case3: {
+        title: 'Vous devez convaincre avant de lancer',
+        desc: 'Réunissez prévisions financières, stratégie marketing et calendrier dans un PDF prêt à présenter.'
       }
     },
     faq: {
@@ -136,8 +140,6 @@ export const landingTranslations = {
       output2: { title: 'Stratégie marketing', desc: 'Un plan adapté à votre marché, votre stade et vos ressources.' },
       output3: { title: 'KPIs et prévisions', desc: 'Les indicateurs, budgets et prévisions utiles au pilotage.' },
       output4: { title: 'Plan exportable', desc: 'Un PDF prêt à partager avec votre équipe et vos partenaires.' },
-      trustedTitle: 'Ils nous font confiance',
-      trustedSubtitle: 'Découvrez pourquoi 2500+ entrepreneurs font confiance à VelocityLaunch.',
       faqTitle: 'Questions fréquentes',
       ctaTitle: 'Prêt à voir votre plan prendre forme ?',
       ctaSubtitle: 'Inscription rapide, puis questionnaire : comptez 5 à 15 minutes pour répondre.',
@@ -158,9 +160,9 @@ export const landingTranslations = {
       terminal: '$ velocity launch --plan product --clear-priorities'
     },
     stats: {
-      generated: 'Plans generated',
-      rating: 'Average rating',
-      satisfaction: 'Satisfaction rate',
+      deliverables: 'deliverables per plan',
+      freePlans: 'free plans',
+      exports: 'Notion, Jira and GitHub export',
       avgTime: 'minutes · questionnaire'
     },
     controlCard: {
@@ -214,23 +216,27 @@ export const landingTranslations = {
       title: 'Your context changes, the framework holds',
       subtitle: 'VelocityLaunch adapts the roadmap, KPIs and strategy to the industry you describe.'
     },
-    testimonials: {
-      title: 'Save two days of planning',
-      subtitle: 'Join the entrepreneurs using VelocityLaunch to save time, structure their decisions and launch with more clarity.',
-      testimonial1: {
-        quote: 'VelocityLaunch saved me 2 days of planning. Invaluable!',
-        author: 'Sarah M.',
-        role: 'Founder, FinTech'
+    founder: {
+      title: 'Why I built VelocityLaunch',
+      why: 'Preparing a launch often means juggling a business plan, a marketing plan and a backlog, each in its own tool. I built VelocityLaunch to bring them together: answer one questionnaire and leave with a single plan to execute, adjust and share.',
+      invite: 'The product keeps evolving. Try it on your own project: that’s the best way to judge it.',
+      signature: 'Djelloul Abid, creator of VelocityLaunch'
+    },
+    useCases: {
+      title: 'Who is it for?',
+      subtitle: 'Three situations where VelocityLaunch can help.',
+      label: 'Use case',
+      case1: {
+        title: 'You’re launching your first product',
+        desc: 'Describe your idea and get a sprint-by-sprint roadmap, priorities and a marketing budget to adjust.'
       },
-      testimonial2: {
-        quote: 'The best tool to structure a launch. Very intuitive.',
-        author: 'Marc L.',
-        role: 'Product Manager, SaaS'
+      case2: {
+        title: 'You’re running a launch as a team',
+        desc: 'Start from a single questionnaire: backlog, sprints and KPIs live in one place, ready to share and refine.'
       },
-      testimonial3: {
-        quote: 'Recommended to all founders. Crystal clear roadmaps.',
-        author: 'Emma T.',
-        role: 'CTO, E-commerce'
+      case3: {
+        title: 'You need to make your case before launching',
+        desc: 'Bring financial forecasts, marketing strategy and timeline together in a share-ready PDF.'
       }
     },
     faq: {
@@ -281,8 +287,6 @@ export const landingTranslations = {
       output2: { title: 'Marketing strategy', desc: 'A plan tailored to your market, stage and resources.' },
       output3: { title: 'KPIs and forecasts', desc: 'The metrics, budgets and forecasts you need to steer.' },
       output4: { title: 'Exportable plan', desc: 'A PDF ready to share with your team and partners.' },
-      trustedTitle: 'Trusted by founders',
-      trustedSubtitle: 'Discover why 2500+ entrepreneurs trust VelocityLaunch.',
       faqTitle: 'Frequently asked questions',
       ctaTitle: 'Ready to see your plan take shape?',
       ctaSubtitle: 'Quick sign-up, then the questionnaire: allow 5–15 minutes to answer.',

@@ -727,6 +727,24 @@
   padding: 6rem 2rem;
 }
 
+.founder-note {
+  max-width: 720px;
+  margin: 0 auto;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-lg);
+  line-height: 1.7;
+  text-align: center;
+}
+
+.founder-note p + p {
+  margin-top: 1rem;
+}
+
+.founder-signature {
+  color: var(--color-text-primary);
+  font-weight: var(--font-weight-semibold);
+}
+
 .testimonials-hero-image {
   max-width: 1200px;
   margin: 3rem auto 4rem;

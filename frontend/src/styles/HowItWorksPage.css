@@ -328,63 +328,6 @@
   object-fit: cover;
 }
 
-.hiw-trusted-cards {
-  max-width: 1400px;
-  margin: 0 auto;
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-  gap: 1.25rem;
-}
-
-.hiw-trusted-card {
-  background: var(--color-bg-tertiary);
-  border: 1px solid rgba(145, 132, 217, 0.15);
-  border-radius: var(--border-radius);
-  padding: 1.5rem;
-  display: flex;
-  flex-direction: column;
-}
-
-.hiw-trusted-quote {
-  color: var(--color-text-primary);
-  font-size: var(--font-size-sm);
-  font-style: italic;
-  margin-bottom: 1.25rem;
-  line-height: 1.55;
-  flex: 1;
-}
-
-.hiw-trusted-author {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-}
-
-.hiw-trusted-avatar {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 36px;
-  height: 36px;
-  flex-shrink: 0;
-  border-radius: 50%;
-  background: var(--wordmark-gradient);
-  color: var(--color-bg-primary);
-  font-size: var(--font-size-xs);
-  font-weight: var(--font-weight-bold);
-}
-
-.hiw-trusted-name {
-  color: var(--color-text-primary);
-  font-weight: var(--font-weight-semibold);
-  font-size: var(--font-size-sm);
-}
-
-.hiw-trusted-role {
-  color: var(--color-text-muted);
-  font-size: var(--font-size-xs);
-}
-
 /* FAQ accordion */
 .hiw-faq {
   background: var(--color-bg-secondary);

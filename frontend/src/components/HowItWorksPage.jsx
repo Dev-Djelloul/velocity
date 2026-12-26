@@ -33,13 +33,11 @@ export default function HowItWorksPage({ lang, onStartClick }) {
     { Icon: IconFileText, title: tLanding(lang, 'hiw.output4.title'), desc: tLanding(lang, 'hiw.output4.desc') }
   ]
 
-  const testimonials = [
-    { quote: tLanding(lang, 'testimonials.testimonial1.quote'), author: tLanding(lang, 'testimonials.testimonial1.author'), role: tLanding(lang, 'testimonials.testimonial1.role') },
-    { quote: tLanding(lang, 'testimonials.testimonial2.quote'), author: tLanding(lang, 'testimonials.testimonial2.author'), role: tLanding(lang, 'testimonials.testimonial2.role') },
-    { quote: tLanding(lang, 'testimonials.testimonial3.quote'), author: tLanding(lang, 'testimonials.testimonial3.author'), role: tLanding(lang, 'testimonials.testimonial3.role') }
-  ]
-
-  const initials = (name) => name.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase()
+  const useCases = ['case1', 'case2', 'case3'].map(key => ({
+    key,
+    title: tLanding(lang, `useCases.${key}.title`),
+    desc: tLanding(lang, `useCases.${key}.desc`)
+  }))
 
   const faqItems = ['q1', 'q2', 'q3', 'q4', 'q5'].map(key => ({
     key,
@@ -130,28 +128,23 @@ export default function HowItWorksPage({ lang, onStartClick }) {
         </div>
       </section>
 
-      {/* Trusted / testimonial banner */}
+      {/* Cas d'usage */}
       <section className="hiw-trusted">
         <div className="section-header">
-          <h2>{tLanding(lang, 'hiw.trustedTitle')}</h2>
-          <p>{tLanding(lang, 'hiw.trustedSubtitle')}</p>
+          <h2>{tLanding(lang, 'useCases.title')}</h2>
+          <p>{tLanding(lang, 'useCases.subtitle')}</p>
         </div>
 
         <div className="hiw-trusted-image">
-          <img src={trustedImg} alt="Équipe VelocityLaunch en session de travail" loading="lazy" />
+          <img src={trustedImg} alt="" loading="lazy" />
         </div>
 
-        <div className="hiw-trusted-cards">
-          {testimonials.map((t, i) => (
-            <div key={i} className="hiw-trusted-card">
-              <p className="hiw-trusted-quote">&ldquo;{t.quote}&rdquo;</p>
-              <div className="hiw-trusted-author">
-                <span className="hiw-trusted-avatar">{initials(t.author)}</span>
-                <div>
-                  <div className="hiw-trusted-name">{t.author}</div>
-                  <div className="hiw-trusted-role">{t.role}</div>
-                </div>
-              </div>
+        <div className="hiw-outputs-grid">
+          {useCases.map(c => (
+            <div key={c.key} className="hiw-output-card">
+              <div className="hiw-step-eyebrow">{tLanding(lang, 'useCases.label')}</div>
+              <h3>{c.title}</h3>
+              <p>{c.desc}</p>
             </div>
           ))}
         </div>
