@@ -62,6 +62,7 @@
 }
 
 .hero-content-enhanced {
+  grid-column: 1 / -1;
   max-width: none;
   width: 100%;
 }
@@ -98,12 +99,13 @@
 }
 
 .hero-title {
-  font-size: clamp(3.25rem, 7.5vw, 5.5rem);
+  font-size: clamp(2.5rem, 4.6vw, 4rem);
   font-weight: 800;
   line-height: 1.05;
   letter-spacing: -0.02em;
   margin-bottom: 1.5rem;
   color: var(--color-text-primary);
+  text-wrap: balance;
 }
 
 .hero-title-animated {
@@ -115,7 +117,8 @@
   background-clip: text;
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
-  display: inline;
+  display: block;
+  width: fit-content;
 }
 
 .hero-subtitle {
@@ -995,7 +998,7 @@
   }
 
   .hero-title {
-    font-size: 3rem;
+    font-size: 2.8rem;
   }
 
   .hero-subtitle {
@@ -1088,7 +1091,7 @@
   }
 
   .hero-title {
-    font-size: 3rem;
+    font-size: 2.15rem;
     margin-bottom: 1rem;
   }
 
