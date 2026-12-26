@@ -37,7 +37,11 @@ export class PlanCollabRoom {
     server.accept()
 
     const clientId = crypto.randomUUID().slice(0, 8)
-    this.sessions.set(server, { id: clientId, name: '', avatar: null, color: '', section: null, userId: null })
+    // Identité et droits posés par le Worker (voir lib/auth.js collabAccess) : 'write'
+    // (propriétaire ou membre de l'équipe), 'read' (visiteur d'un lien partagé) ou 'dev'.
+    const mode = request.headers.get('x-collab-mode')
+    const userId = request.headers.get('x-collab-user') || null
+    this.sessions.set(server, { id: clientId, name: '', avatar: null, color: '', section: null, userId, mode })
 
     server.addEventListener('message', (evt) => this.handleMessage(server, evt.data))
     const cleanup = () => this.handleClose(server)
@@ -47,7 +51,9 @@ export class PlanCollabRoom {
     server.send(JSON.stringify({ type: 'init', id: clientId, update: Array.from(Y.encodeStateAsUpdate(this.doc)) }))
     this.broadcastPresence()
 
-    return new Response(null, { status: 101, webSocket: client })
+    // Le navigateur exige qu'on confirme le sous-protocole qu'il a proposé.
+    const headers = request.headers.has('Sec-WebSocket-Protocol') ? { 'Sec-WebSocket-Protocol': 'velocity' } : {}
+    return new Response(null, { status: 101, webSocket: client, headers })
   }
 
   async hydrate(planId) {
@@ -79,12 +85,14 @@ export class PlanCollabRoom {
     if (msg.type === 'ping') {
       try { ws.send(JSON.stringify({ type: 'pong' })) } catch { /* la socket sera nettoyée au close */ }
     } else if (msg.type === 'update') {
+      const session = this.sessions.get(ws)
+      if (!session || session.mode === 'read') return
       try {
         Y.applyUpdate(this.doc, new Uint8Array(msg.update))
       } catch { return }
-      const session = this.sessions.get(ws)
-      const editorName = msg.name || session?.name || null
-      const editorUserId = msg.userId || session?.userId || null
+      const editorName = msg.name || session.name || null
+      // L'identité vérifiée prime ; en développement local seulement, celle du message.
+      const editorUserId = session.userId || (session.mode === 'dev' ? msg.userId : null)
       this.relay(ws, { type: 'update', update: msg.update, name: editorName })
       // Un simple nom ne suffit pas à exclure l'auteur·e de la notification qu'il/elle
       // vient de déclencher (deux personnes peuvent partager un prénom) : on garde le
@@ -95,11 +103,14 @@ export class PlanCollabRoom {
     } else if (msg.type === 'presence') {
       const session = this.sessions.get(ws)
       if (session) {
-        session.name = msg.name || session.name
-        session.avatar = msg.avatar || null
+        // Un visiteur d'un lien partagé reste anonyme : il ne peut pas se faire passer pour
+        // quelqu'un de l'équipe dans la barre de présence.
+        const visitor = session.mode === 'read'
+        session.name = visitor ? (msg.name === 'Anonymous' ? 'Anonymous' : 'Anonyme') : (msg.name || session.name)
+        session.avatar = visitor ? null : (msg.avatar || null)
         session.color = msg.color || session.color
         session.section = msg.section || null
-        session.userId = msg.userId || session.userId
+        if (session.mode === 'dev') session.userId = msg.userId || session.userId
       }
       this.broadcastPresence()
     }
@@ -122,8 +133,10 @@ export class PlanCollabRoom {
   broadcastPresence() {
     const peers = [...this.sessions.values()].filter(p => p.name)
     const data = JSON.stringify({ type: 'presence', peers })
-    for (const ws of this.sessions.keys()) {
-      try { ws.send(data) } catch { /* ignore */ }
+    // Un visiteur voit qui est là (nom, photo), pas les identifiants de compte.
+    const visitorData = JSON.stringify({ type: 'presence', peers: peers.map(({ userId, mode, ...peer }) => peer) })
+    for (const [ws, session] of this.sessions) {
+      try { ws.send(session.mode === 'read' ? visitorData : data) } catch { /* ignore */ }
     }
   }
 

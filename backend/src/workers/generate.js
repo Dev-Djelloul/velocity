@@ -10,6 +10,7 @@ import { AGENT_RUNNERS } from '../lib/ai/agentClient'
 import { generateVeilleWithAI } from '../lib/ai/veilleClient'
 import * as db from '../lib/db'
 import { handleApi, CORS_HEADERS } from './api'
+import { AuthError, authenticate, collabAccess } from '../lib/auth'
 import { sendEmail, agentDoneEmail, inactivityReminderEmail, veilleUpdateEmail, weeklyDigestEmail, extractHighlights, AGENT_TYPE_LABELS, feedNotificationContent } from '../lib/email/resendClient'
 import { sendSlackMessage, agentDoneSlackMessage, inactivityReminderSlackMessage, veilleUpdateSlackMessage, weeklyDigestSlackMessage } from '../lib/slack/slackClient'
 import { triggerWebhooks } from '../lib/webhooks/webhookClient'
@@ -291,10 +292,25 @@ export default {
     if (url.pathname.startsWith('/collab/')) {
       const planId = url.pathname.slice('/collab/'.length)
       if (!planId) return new Response('planId required', { status: 400 })
+      let access
+      try {
+        access = await collabAccess(request, env, url, planId, db.getSharePlanId)
+      } catch (e) {
+        if (!(e instanceof AuthError)) throw e
+        return new Response(e.code, { status: e.status })
+      }
+      if (!access) return new Response('forbidden', { status: 403 })
       const roomUrl = new URL(request.url)
+      roomUrl.searchParams.delete('share')
       roomUrl.searchParams.set('planId', planId)
       const id = env.PLAN_COLLAB.idFromName(planId)
-      return env.PLAN_COLLAB.get(id).fetch(new Request(roomUrl, request))
+      // La salle n'est joignable que par ce Worker : elle se fie à ces en-têtes, toujours
+      // réécrits ici. Le jeton, lui, ne va pas plus loin.
+      const forwarded = new Request(roomUrl, request)
+      forwarded.headers.set('x-collab-user', access.userId || '')
+      forwarded.headers.set('x-collab-mode', access.mode)
+      if (forwarded.headers.has('Sec-WebSocket-Protocol')) forwarded.headers.set('Sec-WebSocket-Protocol', 'velocity')
+      return env.PLAN_COLLAB.get(id).fetch(forwarded)
     }
 
     if (url.pathname !== '/' && url.pathname !== '') {
@@ -310,6 +326,8 @@ export default {
     }
 
     try {
+      // La génération appelle l'IA (payante) : réservée aux personnes connectées.
+      await authenticate(request, env)
       const data = await request.json()
       const lang = data.language || 'fr'
 
@@ -360,7 +378,7 @@ export default {
       }), { headers: CORS_HEADERS })
     } catch (error) {
       return new Response(JSON.stringify({ error: error.message }), {
-        status: 400,
+        status: error instanceof AuthError ? error.status : 400,
         headers: CORS_HEADERS
       })
     }

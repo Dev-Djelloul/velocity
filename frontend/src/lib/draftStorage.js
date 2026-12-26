@@ -47,7 +47,8 @@ export function saveDraft(formData, draftName = 'Brouillon', existingId = null) 
 // qu'un nouveau compte ne se retrouve jamais avec les brouillons d'un compte précédent.
 export async function syncDraftsFromServer(userId) {
   const serverDrafts = await fetchDrafts(userId)
-  localStorage.setItem(draftsKey(userId), JSON.stringify(serverDrafts || []))
+  if (!Array.isArray(serverDrafts)) return
+  localStorage.setItem(draftsKey(userId), JSON.stringify(serverDrafts))
 }
 
 export function getAllDrafts() {

@@ -19,7 +19,8 @@ fi
 while IFS='=' read -r key value; do
   # Ignore les lignes vides, les commentaires, et les clés sans valeur renseignée.
   [ -z "$key" ] && continue
-  case "$key" in \#*) continue ;; esac
+  # AUTH_DEV_INSECURE ne sert qu'au développement local : jamais envoyé en production.
+  case "$key" in \#*|AUTH_DEV_INSECURE) continue ;; esac
   [ -z "$value" ] && continue
   echo "→ $key"
   printf '%s' "$value" | npx wrangler secret put "$key" --name velocity-launch

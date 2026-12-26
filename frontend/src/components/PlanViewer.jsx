@@ -33,7 +33,7 @@ import { resolveBudgetAmount } from '../lib/budgetTiers'
 import { weeksFromKey, weeksKeyFor } from '../lib/timelineTiers'
 import BudgetTimelineCard from './BudgetTimelineCard'
 import { formatMoney } from '../lib/currency'
-import { savePlan as savePlanToStorage, getAllPlans } from '../lib/planStorage'
+import { savePlan as savePlanToStorage, getAllPlans, waitForPendingSave } from '../lib/planStorage'
 import { planLanguage, buildPlanTranslation, applyPlanTranslation, healRoadmapLanguage } from '../lib/planTranslation'
 import { notifyMentions } from '../lib/serverStorage'
 import { useAuth, useUser, useTeam } from '../lib/auth'
@@ -93,7 +93,7 @@ function daysUntilLaunch(launchIso) {
   return Math.ceil((launch - Date.now()) / 86400000)
 }
 
-export default function PlanViewer({ plan: initialPlan, justGenerated, onReset, lang, isPro, onRequestUpgrade, readOnly, onDuplicateReadOnly, novaToggle, onCompareVersions, onPlanSaved, focus, onFocusHandled }) {
+export default function PlanViewer({ plan: initialPlan, justGenerated, onReset, lang, isPro, onRequestUpgrade, readOnly, onDuplicateReadOnly, novaToggle, onCompareVersions, onPlanSaved, focus, onFocusHandled, shareId }) {
   // Choke point unique : un plan partagé (lien /s/:id) ouvert par un visiteur
   // connecté avec SON PROPRE compte ne doit jamais pouvoir écraser le plan d'un autre —
   // avant ce garde-fou, n'importe quel visiteur connecté pouvait modifier la roadmap, le
@@ -246,8 +246,11 @@ export default function PlanViewer({ plan: initialPlan, justGenerated, onReset, 
   // responsable de sauvegarder son propre changement). Désactivé en lecture seule : un
   // visiteur d'un lien partagé peut voir qui édite, mais ne pousse aucune mutation.
   useEffect(() => {
-    if (!plan.id) return
+    // Une démo jamais enregistrée n'existe pas côté serveur : rien à partager.
+    if (!plan.id || (String(plan.id).startsWith('demo-') && !plan.savedAt)) return
     const collab = connectCollab(plan.id, {
+      shareId,
+      ready: waitForPendingSave(plan.id),
       // meta.by est fourni par le pair à l'origine de la mutation (voir lib/collab.js) ;
       // absent sur le message "init" (simple synchronisation initiale, pas une édition).
       onRoadmap: (doc, meta) => {

@@ -2,14 +2,16 @@
 // (backend/src/workers/api.js). Best-effort : si VITE_BACKEND_URL n'est pas configurée,
 // ou si le réseau échoue, on se contente du localStorage local (voir planStorage.js /
 // draftStorage.js / creditTracker.js qui appellent ces fonctions en fire-and-forget).
+import { authHeaders } from './apiAuth'
+
 const BASE = import.meta.env.VITE_BACKEND_URL
 
 export const isServerConfigured = !!BASE
 
-async function safeFetch(path, options) {
+async function safeFetch(path, options = {}) {
   if (!BASE) return null
   try {
-    const res = await fetch(`${BASE}${path}`, options)
+    const res = await fetch(`${BASE}${path}`, { ...options, headers: await authHeaders(options.headers) })
     if (!res.ok) return null
     return await res.json()
   } catch {
@@ -21,7 +23,8 @@ async function safeFetch(path, options) {
 // équipe (visibles par tout membre) — voir backend/src/lib/db.js pour la logique de scope.
 export function fetchPlans(userId, teamId) {
   const query = teamId ? `?userId=${encodeURIComponent(userId)}&teamId=${encodeURIComponent(teamId)}` : `?userId=${encodeURIComponent(userId)}`
-  return safeFetch(`/plans${query}`).then(r => r || [])
+  // null si le serveur ne répond pas ou refuse : l'appelant garde alors son cache local.
+  return safeFetch(`/plans${query}`)
 }
 
 export function pushPlan(userId, plan, teamId, { snapshot = true } = {}) {
@@ -123,7 +126,7 @@ export function fetchNotifications(userId, teamIds) {
 }
 
 export function fetchDrafts(userId) {
-  return safeFetch(`/drafts?userId=${encodeURIComponent(userId)}`).then(r => r || [])
+  return safeFetch(`/drafts?userId=${encodeURIComponent(userId)}`)
 }
 
 export function pushDraft(userId, draft) {
@@ -516,6 +519,15 @@ export function createCheckoutSession(userId, email, interval) {
       successUrl: `${window.location.origin}${window.location.pathname}?upgraded=1`,
       cancelUrl: window.location.href
     })
+  })
+}
+
+// Fin d'une connexion Notion/Jira/GitHub/Google Agenda (voir lib/oauthReturn.js).
+export function completeOAuth(ticket) {
+  return safeFetch('/oauth/complete', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ ticket })
   })
 }
 

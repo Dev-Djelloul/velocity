@@ -1,4 +1,5 @@
 import * as Y from 'yjs'
+import { getAuthToken } from './apiAuth'
 
 // Même hôte que les autres appels serveur (voir serverStorage.js), juste en ws(s)://
 // au lieu de http(s):// — le Worker Cloudflare répond aux deux sur la même route.
@@ -140,7 +141,7 @@ export function applyRoadmapDiff(doc, prevRoadmap, nextRoadmap, detail) {
 // Ouvre la connexion WebSocket vers la Durable Object du plan (voir
 // backend/src/durable/planCollabRoom.js) et maintient un Y.Doc synchronisé. Reconnexion
 // automatique (délai fixe, suffisant vu l'usage attendu : quelques personnes par plan).
-export function connectCollab(planId, { onRoadmap, onPresence, onReady } = {}) {
+export function connectCollab(planId, { onRoadmap, onPresence, onReady, shareId, ready } = {}) {
   const doc = new Y.Doc()
   if (!WS_BASE || !planId) return { doc, sendPresence: () => {}, close: () => {}, clientId: null }
 
@@ -174,15 +175,31 @@ export function connectCollab(planId, { onRoadmap, onPresence, onReady } = {}) {
     }, 15000)
   }
 
-  const connect = () => {
+  // Reconnexion de plus en plus espacée (2,5 s jusqu'à 1 min) : un accès refusé ou un plan pas
+  // encore enregistré ne doit pas marteler le serveur.
+  let retryDelay = 2500
+  const retry = () => {
     if (closed) return
+    setTimeout(connect, retryDelay)
+    retryDelay = Math.min(retryDelay * 2, 60000)
+  }
+
+  const connect = async () => {
+    if (closed) return
+    // `ready` : envoi du plan encore en cours (plan tout juste généré).
+    await ready
+    // Un WebSocket n'accepte pas d'en-tête : le jeton de session voyage en sous-protocole.
+    const token = await getAuthToken()
+    if (closed) return
+    const query = shareId ? `?share=${encodeURIComponent(shareId)}` : ''
+    const url = `${WS_BASE}/collab/${encodeURIComponent(planId)}${query}`
     try {
-      ws = new WebSocket(`${WS_BASE}/collab/${encodeURIComponent(planId)}`)
+      ws = token ? new WebSocket(url, ['velocity', token]) : new WebSocket(url)
     } catch {
-      setTimeout(connect, 3000)
+      retry()
       return
     }
-    ws.addEventListener('open', startHeartbeat)
+    ws.addEventListener('open', () => { retryDelay = 2500; startHeartbeat() })
     ws.addEventListener('message', (evt) => {
       let msg
       try { msg = JSON.parse(evt.data) } catch { return }
@@ -200,7 +217,7 @@ export function connectCollab(planId, { onRoadmap, onPresence, onReady } = {}) {
         onPresence?.((msg.peers || []).filter(p => p.id !== clientId))
       }
     })
-    ws.addEventListener('close', () => { stopHeartbeat(); if (!closed) setTimeout(connect, 2500) })
+    ws.addEventListener('close', () => { stopHeartbeat(); retry() })
     ws.addEventListener('error', () => { try { ws.close() } catch { /* ignore */ } })
   }
   connect()

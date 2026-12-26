@@ -44,6 +44,9 @@ import { getTimezone, setTimezone as persistTimezone } from './lib/dateFormat'
 import { hasPreferencesConsent } from './lib/cookieConsent'
 import { PREFERENCES_GRANTED_EVENT } from './lib/preferenceStorage'
 import { captureAttribution } from './lib/attribution'
+import { takeOAuthTicket } from './lib/oauthReturn'
+import { authHeaders } from './lib/apiAuth'
+import { completeOAuth } from './lib/serverStorage'
 import { useUser, useAuth, useTeam } from './lib/auth'
 import { canGenerate, consumeCredit, remainingCredits, isPro, syncCreditsFromServer } from './lib/creditTracker'
 import { TEAM_SPACE_LIMITS } from './lib/pricingTiers'
@@ -165,6 +168,7 @@ export default function App() {
   const [showDrafts, setShowDrafts] = useState(false)
   const [activeModal, setActiveModal] = useState(null)
   const [isSharedView, setIsSharedView] = useState(false)
+  const [sharedId, setSharedId] = useState(null)
   const [dataVersion, setDataVersion] = useState(0)
   const [authMode, setAuthMode] = useState(() => window.location.pathname === '/connexion' ? 'signin' : 'signup')
   const [authIntent, setAuthIntent] = useState(() => sessionStorage.getItem('plp_auth_intent') || null)
@@ -402,6 +406,7 @@ export default function App() {
           setPlan(shared.plan)
           setJustGenerated(false)
           setIsSharedView(true)
+          setSharedId(shareId)
           setCurrentPage('result')
         }
       })()
@@ -468,6 +473,14 @@ export default function App() {
     setPlanActiveCreator(userDisplayName)
     syncPlansFromServer(userId, team.teamId).then(() => setDataVersion(v => v + 1))
   }, [isLoaded, isSignedIn, userId, team.teamId, team.role, team.teamName, team.isLoaded, userDisplayName])
+
+  // Retour d'une connexion Notion/Jira/GitHub/Google Agenda : confirmée avec la session de la
+  // personne qui l'a demandée (la fenêtre d'origine suit l'état et ferme ce popup).
+  useEffect(() => {
+    if (!isLoaded || !isSignedIn) return
+    const ticket = takeOAuthTicket()
+    if (ticket) completeOAuth(ticket)
+  }, [isLoaded, isSignedIn])
 
   // Retour depuis Stripe Checkout : le webhook a normalement déjà activé le Pro
   // côté serveur, on resynchronise le cache local et on nettoie l'URL.
@@ -539,7 +552,7 @@ export default function App() {
       if (backendUrl) {
         const response = await fetch(backendUrl, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: await authHeaders({ 'Content-Type': 'application/json' }),
           body: JSON.stringify(payload)
         })
         if (!response.ok) throw new Error('backend error')
@@ -1237,6 +1250,7 @@ export default function App() {
             isPro={pro}
             onRequestUpgrade={goToUpgrade}
             readOnly={isSharedView}
+            shareId={isSharedView ? sharedId : null}
             onDuplicateReadOnly={handleDuplicateReadOnlyPlan}
             novaToggle={novaToggle}
             onCompareVersions={() => { setCurrentPage('plan-versions'); window.scrollTo(0, 0) }}

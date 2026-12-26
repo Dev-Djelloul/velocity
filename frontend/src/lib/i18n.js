@@ -895,6 +895,16 @@ export const translations = {
         entries: [
           {
             date: '26 décembre 2026',
+            title: 'Accès aux plans et aux comptes renforcé',
+            items: [
+              'Chaque lecture et chaque modification de vos plans, brouillons, conversations et intégrations est vérifiée avec votre session',
+              'Les plans d\'équipe sont réservés aux membres ; leur suppression et leur sortie de l\'équipe restent réservées aux admins',
+              'Un lien de partage permet de consulter le plan et de suivre ses mises à jour, sans pouvoir le modifier',
+              'Les connexions à Notion, Jira, GitHub et Google Agenda sont confirmées par le compte qui les a demandées'
+            ]
+          },
+          {
+            date: '26 décembre 2026',
             title: 'Le plan suit la langue de l\'interface, les notifications ouvrent la bonne section',
             items: [
               'Changer de langue traduit désormais un plan déjà généré, et revenir à la langue précédente restitue les textes d\'origine. Sur un plan d\'équipe, la traduction se lance depuis un bouton, car elle change le plan pour tout le monde',
@@ -1558,6 +1568,7 @@ export const translations = {
             label: 'Compte & accès',
             items: [
               'Tarification à 3 offres (Gratuit / Pro / Entreprise), abonnement Stripe',
+              'Accès protégé : vos plans ne sont accessibles qu\'à vous, à votre équipe et, en lecture seule, aux personnes à qui vous envoyez un lien de partage',
               'Recherche globale (⌘K), FR / EN : le plan, les notifications et les résultats des agents suivent la langue choisie',
               'Bannière de consentement cookies RGPD avec 4 catégories réelles, connectée à Cloudflare Web Analytics, Meta Pixel et LinkedIn Insight Tag',
               'Application installable (PWA) : icône sur l\'écran d\'accueil, ouverture en plein écran sans barre de navigateur'
@@ -1586,6 +1597,7 @@ export const translations = {
               'Centre de notifications persistant (cloche du header) pour agents IA, mentions et collaboration, avec contenu détaillé et navigation directe vers la section concernée',
               'Présence d\'équipe en temps réel : qui a un plan de l\'équipe ouvert en ce moment, visible dans le tableau de bord (carte Membres) et le menu de bascule d\'espace',
               'Tarification à 3 offres (Gratuit / Pro / Entreprise), abonnement Stripe',
+              'Accès protégé : vos plans ne sont accessibles qu\'à vous, à votre équipe et, en lecture seule, aux personnes à qui vous envoyez un lien de partage',
               'Intégrations Notion, Jira (épics, sprints natifs, story points et statuts synchronisés, assignation par membre réel), GitHub (issues avec échéance via Milestone, description et date de début), Linear (assignation par membre réel, statuts synchronisés) et Google Calendar',
               'Notifications email (Resend) et Slack : génération terminée, rappel d\'inactivité, résumé hebdomadaire',
               'Webhooks sortants (Zapier-compatible), modèles de plan par duplication, galerie publique opt-in',
@@ -3103,6 +3115,16 @@ export const translations = {
         entries: [
           {
             date: 'December 26, 2026',
+            title: 'Stronger protection for plans and accounts',
+            items: [
+              'Every read and change of your plans, drafts, conversations and integrations is checked against your session',
+              'Team plans are limited to members; deleting them or moving them out of the team remains reserved to admins',
+              'A share link lets people view the plan and follow its updates, without being able to change it',
+              'Notion, Jira, GitHub and Google Calendar connections are confirmed by the account that requested them'
+            ]
+          },
+          {
+            date: 'December 26, 2026',
             title: 'Plans follow the interface language, notifications open the right section',
             items: [
               'Switching language now translates an already generated plan, and switching back restores the original wording. On a team plan, translation is started from a button, since it changes the plan for everyone',
@@ -3766,6 +3788,7 @@ export const translations = {
             label: 'Account & access',
             items: [
               '3-tier pricing (Free / Pro / Enterprise), Stripe subscription',
+              'Protected access: your plans can only be reached by you, your team and, read-only, the people you send a share link to',
               'Global search (⌘K), FR / EN: plans, notifications and agent results follow the chosen language',
               'GDPR cookie consent banner with 4 real categories, wired to Cloudflare Web Analytics, Meta Pixel and LinkedIn Insight Tag',
               'Installable app (PWA): home screen icon, full-screen launch with no browser chrome'
@@ -3794,6 +3817,7 @@ export const translations = {
               'Persistent notification center (header bell) for AI agents, mentions and collaboration, with detailed content and direct navigation to the relevant section',
               'Real-time team presence: who has a team plan open right now, shown in the dashboard (Members card) and the space switcher menu',
               '3-tier pricing (Free / Pro / Enterprise), Stripe subscription',
+              'Protected access: your plans can only be reached by you, your team and, read-only, the people you send a share link to',
               'Notion, Jira (epics, native sprints, synced story points and statuses, real-member assignment), GitHub (issues with due dates via Milestones, description and start date), Linear (real-member assignment, synced statuses) and Google Calendar integrations',
               'Email (Resend) and Slack notifications: generation done, inactivity reminder, weekly digest',
               'Outbound webhooks (Zapier-compatible), plan templates via duplication, opt-in public gallery',
