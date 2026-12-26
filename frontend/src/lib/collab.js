@@ -23,22 +23,47 @@ export function seedDocFromRoadmap(doc, roadmap) {
   const sprintsArr = doc.getArray('sprints')
   if (sprintsArr.length > 0 || !roadmap?.sprints?.length) return
   doc.transact(() => {
-    roadmap.sprints.forEach(sp => {
-      const sprintMap = new Y.Map()
-      sprintMap.set('sprintId', sp.sprintId)
-      sprintMap.set('duration', sp.duration)
-      sprintMap.set('estimatedCost', sp.estimatedCost)
-      sprintMap.set('risks', sp.risks || [])
-      const storiesArr = new Y.Array()
-      ;(sp.stories || []).forEach(story => {
-        const storyMap = new Y.Map()
-        Object.entries(story).forEach(([k, v]) => storyMap.set(k, v))
-        storiesArr.push([storyMap])
-      })
-      sprintMap.set('stories', storiesArr)
-      sprintsArr.push([sprintMap])
-    })
+    roadmap.sprints.forEach(sp => sprintsArr.push([sprintToMap(sp)]))
   })
+}
+
+function sprintToMap(sp) {
+  const sprintMap = new Y.Map()
+  sprintMap.set('sprintId', sp.sprintId)
+  sprintMap.set('duration', sp.duration)
+  sprintMap.set('estimatedCost', sp.estimatedCost)
+  sprintMap.set('risks', sp.risks || [])
+  const storiesArr = new Y.Array()
+  ;(sp.stories || []).forEach(story => {
+    const storyMap = new Y.Map()
+    Object.entries(story).forEach(([k, v]) => storyMap.set(k, v))
+    storiesArr.push([storyMap])
+  })
+  sprintMap.set('stories', storiesArr)
+  return sprintMap
+}
+
+// Comparaison insensible à l'ordre des clés (l'ordre change après une édition dans le doc).
+const stable = (value) => JSON.stringify(value, (key, v) => (
+  v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.keys(v).sort().map(k => [k, v[k]])) : v
+))
+
+const sharedShape = (sprints) => sprints.map(sp => ({
+  sprintId: sp.sprintId, duration: sp.duration, estimatedCost: sp.estimatedCost, risks: sp.risks || [], stories: sp.stories || []
+}))
+
+// Remplace le contenu partagé par `roadmap` quand un changement n'est pas passé par
+// applyRoadmapDiff (traduction, copilote, régénération) — sans ça, le document partagé
+// réimposerait l'ancienne version à la réouverture du plan. Sans effet tant que le document
+// est vide : il sera alors amorcé normalement.
+export function replaceRoadmapInDoc(doc, roadmap, detail) {
+  const sprintsArr = doc.getArray('sprints')
+  if (!sprintsArr.length || !roadmap?.sprints) return
+  if (stable(sharedShape(roadmapFromDoc(doc).sprints)) === stable(sharedShape(roadmap.sprints))) return
+  doc.transact(() => {
+    sprintsArr.delete(0, sprintsArr.length)
+    roadmap.sprints.forEach(sp => sprintsArr.push([sprintToMap(sp)]))
+  }, detail ? { summary: detail } : undefined)
 }
 
 export function roadmapFromDoc(doc, fallback) {
@@ -166,7 +191,7 @@ export function connectCollab(planId, { onRoadmap, onPresence, onReady } = {}) {
       } else if (msg.type === 'init') {
         clientId = msg.id
         Y.applyUpdate(doc, new Uint8Array(msg.update), 'remote')
-        onRoadmap?.(doc, { by: null, byUserId: null })
+        onRoadmap?.(doc, { by: null, byUserId: null, init: true })
         onReady?.()
       } else if (msg.type === 'update') {
         Y.applyUpdate(doc, new Uint8Array(msg.update), 'remote')

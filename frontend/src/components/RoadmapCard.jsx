@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { t } from '../lib/i18n'
-import { formatMoney } from '../lib/currency'
+import { formatMoney, formatNumber } from '../lib/currency'
 import { validateRoadmap } from '../lib/roadmapValidator'
 import { nextStoryStatus } from '../lib/storyStatus'
 import { IconAlertTriangle, IconTarget, IconUser, IconCoin, IconCircleDot, IconCheckCircle, IconClock, IconChevronRight, IconPencil } from './Icons'
@@ -227,7 +227,7 @@ export default function RoadmapCard({ roadmap, lang, planStartDate, onPlanStartD
                 <div className="sprint-info">
                   <span className="sprint-dates">{formatRange(start, end, lang)}</span>
                   <span className="sprint-velocity">{doneEffort}/{totalEffort}pts {t(lang, 'outputs.rollover.progress')}</span>
-                  <span className="sprint-cost">{sprint.estimatedCost.toLocaleString()}€</span>
+                  <span className="sprint-cost">{formatNumber(sprint.estimatedCost, lang)}€</span>
                 </div>
               </div>
 

@@ -44,7 +44,9 @@ function plansKey(userId, teamId) {
   return `plp_saved_plans_${userId}__${teamId || 'personal'}`
 }
 
-export function savePlan(plan) {
+// `snapshot: false` : n'ajoute pas d'entrée à la bibliothèque de versions (traduction, qui ne
+// change pas le contenu du plan et chasserait sinon les vraies versions).
+export function savePlan(plan, { snapshot = true } = {}) {
   if (!activeUserId) return plan
   const plans = getAllPlans()
   const isNew = !plan.id
@@ -72,7 +74,7 @@ export function savePlan(plan) {
   }
 
   localStorage.setItem(plansKey(activeUserId, planWithMeta.team_id), JSON.stringify(plans))
-  pushPlan(activeUserId, planWithMeta, planWithMeta.team_id)
+  pushPlan(activeUserId, planWithMeta, planWithMeta.team_id, { snapshot })
   return planWithMeta
 }
 

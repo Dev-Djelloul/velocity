@@ -160,6 +160,6 @@ export function generateExecutiveSummary(product, classification, resources, lan
   const weeks = TIMELINE_WEEKS[resources?.timelineWeeks] ?? 8
 
   return lang === 'en'
-    ? `${product?.name || 'This product'} enters a "${classification}" phase over ${weeks} weeks with a ${budget.toLocaleString()} € budget. ${product?.pitch || ''} The plan below breaks that down into sprints, marketing spend and KPIs to track.`
-    : `${product?.name || 'Ce produit'} entre en phase "${classification}" sur ${weeks} semaines avec un budget de ${budget.toLocaleString()} €. ${product?.pitch || ''} Le plan ci-dessous détaille cela en sprints, dépenses marketing et KPIs à suivre.`
+    ? `${product?.name || 'This product'} enters a "${classification}" phase over ${weeks} weeks with a ${budget.toLocaleString('en-US')} € budget. ${product?.pitch || ''} The plan below breaks that down into sprints, marketing spend and KPIs to track.`
+    : `${product?.name || 'Ce produit'} entre en phase "${classification}" sur ${weeks} semaines avec un budget de ${budget.toLocaleString('fr-FR')} €. ${product?.pitch || ''} Le plan ci-dessous détaille cela en sprints, dépenses marketing et KPIs à suivre.`
 }

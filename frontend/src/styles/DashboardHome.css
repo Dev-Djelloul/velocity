@@ -984,6 +984,14 @@
   visibility: hidden;
 }
 
+/* Grand widget au-delà du mobile : sa hauteur est fixe, les semaines se la partagent. Avec des
+   cases carrées, les dernières semaines du mois restaient cachées dans un défilement interne. */
+@media (min-width: 561px) {
+  .size-large .dashboard-calendar-card { display: flex; flex-direction: column; }
+  .size-large .dashboard-calendar-grid { flex: 1; min-height: 0; grid-auto-rows: minmax(22px, 1fr); }
+  .size-large .dashboard-calendar-cell { aspect-ratio: auto; }
+}
+
 /* Toute la fenêtre d'un sprint actif (pas juste son jour de fin) est teintée — la "vue
    globale" demandée : les jours qui appartiennent à un sprint en cours, tous plans
    confondus, se voient d'un coup d'œil sur le mois plutôt qu'un seul point isolé par plan. */
@@ -1453,6 +1461,12 @@
 .dashboard-widget-slot.size-small .dashboard-space-name-text {
   font-size: 0.8rem;
   white-space: normal;
+}
+
+/* Sur téléphone la moitié texte est étroite : le nom passe à la ligne au lieu d'être coupé. */
+@media (max-width: 560px) {
+  .dashboard-space-name { flex-wrap: wrap; }
+  .dashboard-space-name-text { white-space: normal; overflow-wrap: anywhere; }
 }
 
 .dashboard-space-card:hover {

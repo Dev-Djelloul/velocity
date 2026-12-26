@@ -19,6 +19,15 @@
   filter: brightness(0.98) saturate(1.05);
 }
 
+/* Voile sombre en haut : la photo est claire derrière le bouton retour et le titre. */
+.plan-versions-page-bg::after {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 280px;
+  background: linear-gradient(180deg, rgba(10, 12, 18, 0.75), rgba(10, 12, 18, 0));
+}
+
 .plan-versions-page-inner {
   position: relative;
   z-index: 1;
@@ -38,6 +47,7 @@
    mode clair, la couleur par défaut (pensée pour un fond clair uni) doit être forcée en
    blanc, comme un titre de hero classique sur photo. */
 .plan-versions-page-inner .team-back-btn {
+  color: #fff;
   text-shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
 }
 
@@ -80,14 +90,14 @@
 
 .plan-versions-title h1 {
   font-size: var(--font-size-xl);
-  color: var(--color-text-primary);
+  color: #fff;
   margin-bottom: 0.15rem;
   text-shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
 }
 
 .plan-versions-title p {
   font-size: var(--font-size-sm);
-  color: var(--color-text-muted);
+  color: rgba(255, 255, 255, 0.9);
   text-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
 }
 

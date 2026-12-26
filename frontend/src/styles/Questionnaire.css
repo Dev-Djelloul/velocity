@@ -40,8 +40,7 @@
   display: none;
 }
 
-.step.completed::after,
-.step.active ~ .step::after {
+.step.completed::after {
   background: var(--color-accent);
 }
 
@@ -96,6 +95,18 @@
   animation: fadeIn 0.3s ease;
 }
 
+/* La carte est claire dans les deux thèmes (dégradé ci-dessus) : son texte posé à même le
+   fond est foncé. Les champs, pastilles et bulles gardent leur propre fond et leur couleur. */
+.form-section .field > span,
+.form-section .field-label-row,
+.form-section .field-help-btn,
+.form-section .field-hint,
+.form-section .generating-text {
+  color: var(--color-text-on-light);
+}
+
+.form-section .field-help-btn { border-color: rgba(15, 20, 25, 0.45); }
+
 @keyframes fadeIn {
   from {
     opacity: 0;
@@ -109,7 +120,7 @@
 
 .form-section h2 {
   font-size: var(--font-size-2xl);
-  color: var(--color-text-primary);
+  color: var(--color-text-on-light);
   margin-bottom: 2rem;
   display: flex;
   align-items: center;

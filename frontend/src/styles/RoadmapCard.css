@@ -506,3 +506,10 @@
     width: 100%;
   }
 }
+
+@media (max-width: 600px) {
+  /* Statut et référence sur une ligne, le titre et ses détails sur toute la largeur en
+     dessous : à côté d'eux, il ne restait qu'une colonne étroite. */
+  .story { flex-wrap: wrap; align-items: center; }
+  .story-details { flex-basis: 100%; }
+}

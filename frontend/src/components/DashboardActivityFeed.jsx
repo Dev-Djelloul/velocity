@@ -4,6 +4,7 @@ import { formatFullDateTime } from '../lib/dateFormat'
 import { fetchNotificationFeed, markNotificationFeedRead } from '../lib/serverStorage'
 import { IconActivity, IconCheckCircle } from './Icons'
 import NotificationAvatar from './NotificationAvatar'
+import { useLocalizedNotifications } from '../lib/notificationText'
 
 const POLL_MS = 15000
 const MAX_ITEMS = 5
@@ -23,6 +24,8 @@ export default function DashboardActivityFeed({ userId, lang, onOpen }) {
     return () => clearInterval(interval)
   }, [userId])
 
+  const shownItems = useLocalizedNotifications(items, lang)
+
   const openItem = (item) => {
     if (!item.read) {
       setItems(prev => prev.map(i => i.id === item.id ? { ...i, read: true } : i))
@@ -41,7 +44,7 @@ export default function DashboardActivityFeed({ userId, lang, onOpen }) {
         <p className="dashboard-activity-empty">{t(lang, 'dashboard.activityEmpty')}</p>
       ) : (
         <div className="dashboard-activity-list">
-          {items.map(item => (
+          {shownItems.map(item => (
             <button key={item.id} className={`dashboard-activity-item ${item.read ? '' : 'is-unread'}`} onClick={() => openItem(item)}>
               <NotificationAvatar title={item.title} />
               <span className="dashboard-activity-item-body">

@@ -26,3 +26,8 @@ export function formatMoney(amount) {
 export function currencySymbol() {
   return SYMBOLS[getCurrency()] || SYMBOLS.EUR
 }
+
+// Nombre écrit selon la langue de l'interface (et non celle du navigateur).
+export function formatNumber(value, lang) {
+  return Number(value).toLocaleString(lang === 'en' ? 'en-US' : 'fr-FR')
+}

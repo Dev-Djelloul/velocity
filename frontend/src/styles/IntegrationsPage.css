@@ -16,9 +16,24 @@
   filter: brightness(0.85) saturate(1.05);
 }
 
+/* Voile sombre en haut : sur cette photo claire, le lien retour et le titre posés à même
+   le fond étaient illisibles, dans les deux thèmes. */
+.integrations-page-bg::after {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 240px;
+  background: linear-gradient(180deg, rgba(10, 12, 18, 0.75), rgba(10, 12, 18, 0));
+}
+
 .integrations-page-inner {
   position: relative;
   z-index: 1;
+}
+
+.integrations-page-inner .account-back-btn,
+.integrations-page-inner .settings-page-title {
+  color: #fff;
 }
 
 /* Moins translucide que le verre dépoli par défaut des pages Mon compte (.account-page

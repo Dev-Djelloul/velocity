@@ -24,11 +24,11 @@ export function fetchPlans(userId, teamId) {
   return safeFetch(`/plans${query}`).then(r => r || [])
 }
 
-export function pushPlan(userId, plan, teamId) {
+export function pushPlan(userId, plan, teamId, { snapshot = true } = {}) {
   return safeFetch('/plans', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ userId, plan, teamId: teamId || null })
+    body: JSON.stringify({ userId, plan, teamId: teamId || null, skipVersion: !snapshot })
   })
 }
 
@@ -517,4 +517,14 @@ export function createCheckoutSession(userId, email, interval) {
       cancelUrl: window.location.href
     })
   })
+}
+
+// Traduction d'un lot de textes déjà générés (plan, notifications) — null si le serveur
+// est injoignable ou si la traduction échoue (voir lib/translate.js).
+export function requestTranslation(texts, targetLang) {
+  return safeFetch('/translate', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ texts, targetLang })
+  }).then(r => r?.translations || null)
 }

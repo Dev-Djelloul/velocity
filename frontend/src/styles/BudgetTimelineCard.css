@@ -59,7 +59,9 @@
   font-size: var(--font-size-xs);
 }
 
-.budget-timeline-regenerate {
+/* Sélecteur doublé : chargé avant design-system.css, un sélecteur simple perdait contre
+   .btn-secondary et son white-space:nowrap. */
+.btn-secondary.budget-timeline-regenerate {
   margin-top: 1rem;
   /* Le texte du bouton est long ("Rebuild the roadmap from the current timeline") —
      .btn-secondary a white-space:nowrap par défaut, qui le forçait hors de sa carte sur

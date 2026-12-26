@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { t } from '../lib/i18n'
 import { enqueueAgentTask, fetchAgentTasks, removeAgentTask } from '../lib/serverStorage'
+import { useTranslatedTexts } from '../lib/translate'
 import { IconSparkle, IconCheckCircle, IconAlertTriangle, IconClock, IconClipboard, IconTarget, IconShield, IconCoin, IconTrash } from './Icons'
 import '../styles/AgentActivity.css'
 
@@ -8,6 +9,20 @@ const POLL_MS = 2500
 
 function allStories(roadmap) {
   return (roadmap?.sprints || []).flatMap(sp => sp.stories)
+}
+
+// Textes rédigés d'un résultat d'agent — jamais les noms de canaux ni les identifiants.
+function outputTexts(output) {
+  if (!output) return []
+  return [
+    output.summary,
+    output.assessment,
+    ...(output.steps || []),
+    ...(output.risks || []).flatMap(r => (typeof r === 'string' ? [r] : [r.risk, r.mitigation])),
+    ...(output.kpis || []).flatMap(k => [k.name, k.rationale]),
+    ...(output.moves || []).map(m => m.rationale),
+    ...(output.priorities || []).map(p => p.rationale)
+  ].filter(text => typeof text === 'string')
 }
 
 export default function AgentActivity({ plan, userId, lang, onRoadmapChange }) {
@@ -44,6 +59,12 @@ export default function AgentActivity({ plan, userId, lang, onRoadmapChange }) {
   }, [tasks])
 
   useEffect(() => () => pollRef.current && clearInterval(pollRef.current), [])
+
+  // Résultats produits dans une autre langue que celle de l'interface : traduits à l'affichage.
+  const tr = useTranslatedTexts(
+    tasks.filter(task => task.input?.lang && task.input.lang !== lang).flatMap(task => outputTexts(task.output)),
+    lang
+  )
 
   if (!planId || !userId) return null
 
@@ -185,7 +206,7 @@ export default function AgentActivity({ plan, userId, lang, onRoadmapChange }) {
     const nextSprints = plan.roadmap.sprints.map(sp => ({
       ...sp,
       stories: sp.stories.map(s => priorities.has(s.id)
-        ? { ...s, priorityScore: priorities.get(s.id).score, prioritySignal: priorities.get(s.id).signal, priorityRationale: priorities.get(s.id).rationale }
+        ? { ...s, priorityScore: priorities.get(s.id).score, prioritySignal: priorities.get(s.id).signal, priorityRationale: tr(priorities.get(s.id).rationale) }
         : s)
     }))
     onRoadmapChange({ ...plan.roadmap, sprints: nextSprints })
@@ -302,10 +323,10 @@ export default function AgentActivity({ plan, userId, lang, onRoadmapChange }) {
 
             {task.status === 'done' && task.type === 'story_brief' && task.output && (
               <div className="agent-log-result">
-                <p className="agent-log-summary">{task.output.summary}</p>
-                <ul>{task.output.steps?.map((s, i) => <li key={i}>{s}</li>)}</ul>
+                <p className="agent-log-summary">{tr(task.output.summary)}</p>
+                <ul>{task.output.steps?.map((s, i) => <li key={i}>{tr(s)}</li>)}</ul>
                 {task.output.risks?.length > 0 && (
-                  <p className="agent-log-risks">⚠ {task.output.risks.join(' · ')}</p>
+                  <p className="agent-log-risks">⚠ {task.output.risks.map(tr).join(' · ')}</p>
                 )}
               </div>
             )}
@@ -313,7 +334,7 @@ export default function AgentActivity({ plan, userId, lang, onRoadmapChange }) {
             {task.status === 'done' && task.type === 'recalc_kpis' && task.output && (
               <div className="agent-log-result">
                 {task.output.kpis?.map((k, i) => (
-                  <p key={i}><strong>{k.name}:</strong> {k.newTarget ?? '='} — {k.rationale}</p>
+                  <p key={i}><strong>{tr(k.name)}:</strong> {k.newTarget ?? '='} — {tr(k.rationale)}</p>
                 ))}
               </div>
             )}
@@ -324,9 +345,9 @@ export default function AgentActivity({ plan, userId, lang, onRoadmapChange }) {
                   <div key={i} className={`agent-risk-item severity-${r.severity}`}>
                     <div className="agent-risk-head">
                       <span className={`agent-risk-severity severity-${r.severity}`}>{t(lang, `agents.severity.${r.severity}`)}</span>
-                      <span className="agent-risk-title">{r.risk}</span>
+                      <span className="agent-risk-title">{tr(r.risk)}</span>
                     </div>
-                    <p className="agent-risk-mitigation">{r.mitigation}</p>
+                    <p className="agent-risk-mitigation">{tr(r.mitigation)}</p>
                   </div>
                 ))}
               </div>
@@ -334,10 +355,10 @@ export default function AgentActivity({ plan, userId, lang, onRoadmapChange }) {
 
             {task.status === 'done' && task.type === 'budget_optimization' && task.output && (
               <div className="agent-log-result">
-                <p className="agent-log-summary">{task.output.assessment}</p>
+                <p className="agent-log-summary">{tr(task.output.assessment)}</p>
                 {task.output.moves?.map((m, i) => (
                   <p key={i} className={`agent-budget-move direction-${m.direction}`}>
-                    <strong>{m.channel}</strong> — {t(lang, `agents.direction.${m.direction}`)} : {m.rationale}
+                    <strong>{m.channel}</strong> — {t(lang, `agents.direction.${m.direction}`)} : {tr(m.rationale)}
                   </p>
                 ))}
               </div>
@@ -345,9 +366,9 @@ export default function AgentActivity({ plan, userId, lang, onRoadmapChange }) {
 
             {task.status === 'done' && task.type === 'dynamic_reschedule' && task.output && (
               <div className="agent-log-result">
-                <p className="agent-log-summary">{task.output.summary}</p>
+                <p className="agent-log-summary">{tr(task.output.summary)}</p>
                 {task.output.moves?.map((m, i) => (
-                  <p key={i}><strong>{m.storyId}</strong> → sprint {m.toSprint} — {m.rationale}</p>
+                  <p key={i}><strong>{m.storyId}</strong> → sprint {m.toSprint} — {tr(m.rationale)}</p>
                 ))}
                 {task.output.moves?.length > 0 && onRoadmapChange && (
                   <button className="btn-ai-generate" onClick={() => applyReschedule(task)} disabled={appliedIds.has(task.id)}>
@@ -359,9 +380,9 @@ export default function AgentActivity({ plan, userId, lang, onRoadmapChange }) {
 
             {task.status === 'done' && task.type === 'external_signal_prioritization' && task.output && (
               <div className="agent-log-result">
-                <p className="agent-log-summary">{task.output.summary}</p>
+                <p className="agent-log-summary">{tr(task.output.summary)}</p>
                 {task.output.priorities?.slice().sort((a, b) => (b.score || 0) - (a.score || 0)).map((p, i) => (
-                  <p key={i}><strong>{p.storyId}</strong> [{p.score}/10 · {t(lang, `agents.signal.${p.signal}`)}] — {p.rationale}</p>
+                  <p key={i}><strong>{p.storyId}</strong> [{p.score}/10 · {t(lang, `agents.signal.${p.signal}`)}] — {tr(p.rationale)}</p>
                 ))}
                 {task.output.priorities?.length > 0 && onRoadmapChange && (
                   <button className="btn-ai-generate" onClick={() => applyPrioritization(task)} disabled={appliedIds.has(task.id)}>

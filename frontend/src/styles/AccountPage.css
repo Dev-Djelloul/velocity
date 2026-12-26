@@ -46,6 +46,9 @@
 
 .account-back-btn:hover { color: var(--color-accent); }
 
+/* Cible de « Voir l'historique complet » : sous l'en-tête fixe. */
+#account-plans { scroll-margin-top: calc(var(--header-height, 77px) + 0.75rem); }
+
 /* Le bouton retour et le titre de page (h2.settings-page-title) sont posés à même le fond
    image (Mon compte/Paramètres/Notifications/Intégrations, voir *-page-bg dans chaque
    feuille de style dédiée), désormais nette dans les deux thèmes — une ombre portée légère
@@ -204,6 +207,8 @@
   color: var(--color-text-muted);
   font-size: var(--font-size-sm);
   margin-bottom: 1.1rem;
+  /* Une longue adresse e-mail passe à la ligne au lieu de sortir de la carte. */
+  overflow-wrap: anywhere;
 }
 
 .btn-security {

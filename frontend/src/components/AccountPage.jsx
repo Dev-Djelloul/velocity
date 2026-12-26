@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useRef } from 'react'
 import { t } from '../lib/i18n'
 import { useUser, useAuth, useTeam, isMockAuth, useOpenSecurity, useAuthProvider } from '../lib/auth'
 import { deletePlan, movePlanToTeam, fetchAllPlansAggregated, getAllPlans, toggleFavorite } from '../lib/planStorage'
@@ -69,12 +69,16 @@ export default function AccountPage({ lang, onBack, onLoadPlan, onCreateTeam, pe
   // gratuits atteinte") — ouvrir directement la modal Pro, ou défiler jusqu'à la liste des
   // plans, plutôt que de systématiquement atterrir en haut de la page (illisible : il
   // fallait scroller soi-même pour comprendre où était passé le crédit consommé).
+  // Un seul défilement programmé à la fois : deux « smooth » identiques rapprochés
+  // s'annulent dans Chrome, et la page restait en haut.
+  const scrollTimer = useRef(null)
   useEffect(() => {
     if (!pendingAction) return
     if (pendingAction === 'upgrade') {
       setShowUpgrade(true)
     } else if (pendingAction === 'plans') {
-      setTimeout(() => {
+      clearTimeout(scrollTimer.current)
+      scrollTimer.current = setTimeout(() => {
         document.getElementById('account-plans')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
       }, 80)
     }

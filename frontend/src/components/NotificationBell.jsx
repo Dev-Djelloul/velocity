@@ -5,6 +5,7 @@ import { formatFullDateTime } from '../lib/dateFormat'
 import { fetchNotificationFeed, markNotificationFeedRead, markAllNotificationFeedRead, deleteAllNotificationFeed } from '../lib/serverStorage'
 import { IconBell, IconCheckCircle, IconTrash } from './Icons'
 import NotificationAvatar from './NotificationAvatar'
+import { useLocalizedNotifications } from '../lib/notificationText'
 import '../styles/NotificationBell.css'
 
 const POLL_MS = 8000
@@ -59,6 +60,9 @@ export default function NotificationBell({ userId, lang, onOpen }) {
   // La bulle de confirmation n'a plus son propre fond assombri cliquable pour se fermer
   // (voir plus bas) — elle se referme avec le panneau, pas indépendamment de lui.
   useEffect(() => { if (!open) setConfirmingDeleteAll(false) }, [open])
+
+  // Traduites seulement quand le panneau est ouvert : rien à payer tant qu'on ne les lit pas.
+  const shownItems = useLocalizedNotifications(open ? items : [], lang)
 
   if (!userId) return null
 
@@ -139,7 +143,7 @@ export default function NotificationBell({ userId, lang, onOpen }) {
           </div>
           <div className="notif-bell-list">
             {items.length === 0 && <p className="notif-bell-empty">{t(lang, 'notifCenter.empty')}</p>}
-            {items.map(item => (
+            {shownItems.map(item => (
               <button key={item.id} className={`notif-bell-item ${item.read ? '' : 'is-unread'}`} onClick={() => openItem(item)}>
                 <NotificationAvatar title={item.title} />
                 <span className="notif-bell-item-body">

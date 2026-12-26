@@ -175,7 +175,7 @@
   border: none;
   background: none;
   border-radius: 5px;
-  color: #111;
+  color: #fff;
   cursor: pointer;
 }
 
@@ -201,9 +201,10 @@
   outline: none;
 }
 
-.plan-meta {
+.plan-item .plan-meta {
   font-size: 11px;
-  color: var(--color-text-muted);
+  /* La carte est un dégradé soutenu dans les deux thèmes : le gris y disparaissait. */
+  color: rgba(255, 255, 255, 0.92);
   margin-bottom: 1px;
   line-height: 1.2;
 }
@@ -248,7 +249,8 @@
   font-size: 11px;
   border: 1px solid rgba(239, 68, 68, 0.4);
   border-radius: var(--radius-md);
-  background: transparent;
+  /* Fond plein : en rouge clair directement sur le dégradé, le libellé était illisible. */
+  background: var(--color-bg-secondary);
   color: #fca5a5;
   cursor: pointer;
   font-weight: 600;
@@ -256,9 +258,11 @@
 }
 
 .btn-plan-danger:hover {
-  background: rgba(239, 68, 68, 0.12);
+  background: var(--color-bg-secondary);
   border-color: #ef4444;
 }
+
+[data-theme="light"] .btn-plan-danger { color: #b91c1c; }
 
 .share-section {
   padding: 20px;

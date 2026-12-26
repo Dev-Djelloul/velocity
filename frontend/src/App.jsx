@@ -36,6 +36,7 @@ import { t } from './lib/i18n'
 import { tLanding } from './lib/landingI18n'
 import { savePlan, getAllPlans, getShareLink, duplicatePlan, setActiveUser as setPlanActiveUser, setActiveTeam as setPlanActiveTeam, setActiveCreator as setPlanActiveCreator, syncPlansFromServer, generateId } from './lib/planStorage'
 import { collectRecentComments } from './lib/notifications'
+import { notificationTarget } from './lib/notificationTarget'
 import { getReadIds } from './lib/commentReads'
 import { getPersonalSpace } from './lib/personalSpace'
 import { setActiveUser as setDraftActiveUser, syncDraftsFromServer } from './lib/draftStorage'
@@ -136,6 +137,7 @@ export default function App() {
   const navigate = useNavigate()
   const location = useLocation()
   const [lang, setLang] = useState(() => localStorage.getItem('plp_lang') || 'fr')
+  useEffect(() => { document.documentElement.lang = lang }, [lang])
   const [theme, setTheme] = useState(() => localStorage.getItem('plp_theme') || 'dark')
   const [timezone, setTimezone] = useState(() => getTimezone())
   const [reduceMotion, setReduceMotion] = useState(() => localStorage.getItem('plp_reduce_motion') === '1')
@@ -198,10 +200,21 @@ export default function App() {
   const [showCreateTeam, setShowCreateTeam] = useState(false)
   const [switchingSpace, setSwitchingSpace] = useState(false)
   const [creatingTeam, setCreatingTeam] = useState(false)
-  const [pendingNotificationPlanId, setPendingNotificationPlanId] = useState(null)
-  const [pendingNotificationAnchor, setPendingNotificationAnchor] = useState(null)
+  const [pendingPlan, setPendingPlan] = useState(null)
+  const [planFocus, setPlanFocus] = useState(null)
   const [newTeamName, setNewTeamName] = useState('')
   const headerMenuRef = useRef(null)
+  const headerRef = useRef(null)
+
+  // Hauteur réelle de l'en-tête (elle varie avec l'écran et la taille du texte) : la barre
+  // des sections, le sommaire et les ancres du plan s'en servent pour ne pas passer dessous.
+  useEffect(() => {
+    const header = headerRef.current
+    if (!header || !window.ResizeObserver) return
+    const observer = new ResizeObserver(() => document.documentElement.style.setProperty('--header-height', `${header.offsetHeight}px`))
+    observer.observe(header)
+    return () => observer.disconnect()
+  }, [currentPage])
 
   // Capture le canal d'acquisition (utm_*/referrer) au tout premier chargement, avant même
   // que l'utilisateur n'atteigne le formulaire d'inscription — voir lib/attribution.js.
@@ -447,6 +460,10 @@ export default function App() {
   const userDisplayName = user?.fullName || user?.firstName || null
   useEffect(() => {
     if (!isLoaded || !isSignedIn || !userId || !team.isLoaded) return
+    // Session déjà active dès le premier rendu (rechargement en mode démo) : l'effet de
+    // transition ci-dessus ne se déclenche pas, il faut donc désigner l'utilisateur ici aussi.
+    setPlanActiveUser(userId)
+    setDraftActiveUser(userId)
     setPlanActiveTeam(team.teamId, team.role, team.teamName)
     setPlanActiveCreator(userDisplayName)
     syncPlansFromServer(userId, team.teamId).then(() => setDataVersion(v => v + 1))
@@ -643,38 +660,41 @@ export default function App() {
   // commentaire peut venir d'une équipe différente de celle affichée) — le changement est
   // asynchrone côté Clerk, donc on mémorise l'id à ouvrir et l'effet ci-dessous prend le
   // relais dès que le nouvel espace est chargé et ses plans resynchronisés.
-  // Certains types de notification pointent vers une section précise du plan plutôt que
-  // sa première page (ex: une édition collaborative concerne la roadmap, pas le résumé
-  // exécutif) — sinon "cliquer la notif" et "ouvrir le plan depuis l'historique" reviennent
-  // au même, alors que la notif promet d'amener directement à l'endroit concerné.
-  const sectionAnchorForNotification = (item) => (item.type === 'roadmap_collab' ? 'section-roadmap' : null)
+  // Une notification mène à la section concernée (voir lib/notificationTarget.js), pas à la
+  // première page du plan. `planFocus` est consommé par PlanViewer une fois le plan affiché.
+  const openFromNotification = (item, found) => {
+    handleLoadFromHistory(found)
+    setPlanFocus({ ...notificationTarget(item, found), planId: found.id, nonce: Date.now() })
+  }
 
   const handleOpenNotification = (item) => {
-    const anchor = sectionAnchorForNotification(item)
-    if (item.spaceId === team.teamId) {
+    if ((item.spaceId || null) === (team.teamId || null)) {
       const found = getAllPlans().find(p => p.id === item.planId)
       if (found) {
-        handleLoadFromHistory(found)
-        if (anchor) requestAnimationFrame(() => requestAnimationFrame(() => scrollToAnchor(anchor)))
+        openFromNotification(item, found)
+        return
       }
+      // Plan créé ou partagé depuis la dernière synchronisation : on va le chercher.
+      syncPlansFromServer(userId, team.teamId).then(() => {
+        const synced = getAllPlans().find(p => p.id === item.planId)
+        if (synced) openFromNotification(item, synced)
+      })
       return
     }
-    setPendingNotificationPlanId(item.planId)
-    setPendingNotificationAnchor(anchor)
+    setPendingPlan({ planId: item.planId, item })
     team.setActiveTeamId(item.spaceId)
   }
 
   useEffect(() => {
-    if (!pendingNotificationPlanId || !team.isLoaded) return
-    const found = getAllPlans().find(p => p.id === pendingNotificationPlanId)
+    if (!pendingPlan || !team.isLoaded) return
+    const found = getAllPlans().find(p => p.id === pendingPlan.planId)
     if (found) {
-      handleLoadFromHistory(found)
-      if (pendingNotificationAnchor) requestAnimationFrame(() => requestAnimationFrame(() => scrollToAnchor(pendingNotificationAnchor)))
-      setPendingNotificationPlanId(null)
-      setPendingNotificationAnchor(null)
+      if (pendingPlan.item) openFromNotification(pendingPlan.item, found)
+      else handleLoadFromHistory(found)
+      setPendingPlan(null)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pendingNotificationPlanId, team.teamId, team.isLoaded, dataVersion])
+  }, [pendingPlan, team.teamId, team.isLoaded, dataVersion])
 
   // "Historique de tous les plans" (Mon compte) regroupe tous les espaces — cliquer sur un
   // plan qui n'appartient pas à l'espace actif doit d'abord y basculer (même mécanisme de
@@ -684,7 +704,7 @@ export default function App() {
       handleLoadFromHistory(plan)
       return
     }
-    setPendingNotificationPlanId(plan.id)
+    setPendingPlan({ planId: plan.id })
     team.setActiveTeamId(plan.team_id || null)
   }
 
@@ -851,7 +871,7 @@ export default function App() {
       {/* Page d'auth en plein écran façon Cloudflare/Stripe : ni nav ni footer du site,
           juste la carte de connexion — évite la distraction et le double branding. */}
       {currentPage !== 'auth' && (
-      <header className={`header ${currentPage === 'landing' ? 'header-locked-dark' : ''}`}>
+      <header ref={headerRef} className={`header ${currentPage === 'landing' ? 'header-locked-dark' : ''}`}>
         <div className="header-top">
           <button className="header-brand-btn" onClick={() => {
             setCurrentPage(isSignedIn ? 'dashboard' : 'landing')
@@ -1208,6 +1228,9 @@ export default function App() {
           <PlanViewer
             key={plan.id || plan.generatedAt}
             plan={plan}
+            onPlanSaved={(saved) => setPlan(current => (current && current.id === saved.id ? saved : current))}
+            focus={planFocus && planFocus.planId === plan.id ? planFocus : null}
+            onFocusHandled={() => setPlanFocus(null)}
             justGenerated={justGenerated}
             onReset={handleReset}
             lang={lang}
@@ -1278,7 +1301,7 @@ export default function App() {
             onLoadDraft={handleLoadDraft}
             onCreatePlan={handleStartClick}
             onOpenTeamSettings={() => { setCurrentPage('team'); window.scrollTo(0, 0) }}
-            onSeeFullHistory={() => { setCurrentPage('account'); window.scrollTo(0, 0) }}
+            onSeeFullHistory={() => { setPendingAccountAction('plans'); setCurrentPage('account'); window.scrollTo(0, 0) }}
             onOpenHistory={() => setShowHistory(true)}
             onOpenGallery={() => { setCurrentPage('gallery'); window.scrollTo(0, 0) }}
             onPersonalSpaceChange={() => setDataVersion(v => v + 1)}

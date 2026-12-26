@@ -17,6 +17,8 @@ import { AGENT_RUNNERS } from '../lib/ai/agentClient'
 import { runCopilotChat } from '../lib/ai/copilotClient'
 import { generateDailyTip } from '../lib/ai/dailyTipClient'
 import { generateWeeklySummary } from '../lib/ai/weeklySummaryClient'
+import { translateTexts, TRANSLATE_LIMITS } from '../lib/ai/translateClient'
+import { recordUsage } from '../lib/ai/usageTracker'
 import { buildAuthorizeUrl, exchangeCode, createPlanPage, syncStoriesToNotion } from '../lib/notion/notionClient'
 import * as jira from '../lib/jira/jiraClient'
 import * as linear from '../lib/linear/linearClient'
@@ -120,7 +122,7 @@ export async function handleApi(request, env, url) {
   }
 
   if (pathname === '/plans' && method === 'POST') {
-    const { userId, plan, teamId } = await request.json()
+    const { userId, plan, teamId, skipVersion } = await request.json()
     if (!userId || !plan) return json({ error: 'userId and plan required' }, 400)
     // Diff roadmap avant/après pour l'événement webhook story.completed — coût d'une lecture
     // supplémentaire seulement si l'utilisateur a effectivement un webhook sur cet événement,
@@ -145,7 +147,7 @@ export async function handleApi(request, env, url) {
     const saved = await db.upsertPlan(env, userId, plan, teamId || null)
     // Best-effort, comme la vérification de webhooks ci-dessus : un instantané raté ne doit
     // jamais faire échouer l'enregistrement lui-même (le chemin chaud).
-    await db.snapshotPlanVersion(env, userId, saved.id, saved).catch(() => {})
+    if (!skipVersion) await db.snapshotPlanVersion(env, userId, saved.id, saved).catch(() => {})
     return json(saved)
   }
 
@@ -495,6 +497,23 @@ export async function handleApi(request, env, url) {
     } catch (e) {
       console.log(`[copilot] error: ${e.message}`)
       return json({ error: 'copilot_failed' }, 502)
+    }
+  }
+
+  if (pathname === '/translate' && method === 'POST') {
+    const { texts, targetLang } = await request.json().catch(() => ({}))
+    const valid = ['fr', 'en'].includes(targetLang) &&
+      Array.isArray(texts) && texts.length > 0 && texts.length <= TRANSLATE_LIMITS.items &&
+      texts.every(t => typeof t === 'string' && t.length <= TRANSLATE_LIMITS.itemChars) &&
+      texts.reduce((sum, t) => sum + t.length, 0) <= TRANSLATE_LIMITS.totalChars
+    if (!valid) return json({ error: 'invalid translation request' }, 400)
+    try {
+      const translations = await translateTexts(env, texts, targetLang)
+      try { await recordUsage(env) } catch { /* le suivi d'usage ne doit jamais faire échouer la traduction */ }
+      return json({ translations })
+    } catch (e) {
+      console.log(`[translate] error: ${e.message}`)
+      return json({ error: 'translation_failed' }, 502)
     }
   }
 

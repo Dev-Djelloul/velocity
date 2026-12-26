@@ -449,7 +449,7 @@ export const translations = {
       exportGoogleAdsHint: 'Fichier au format d\'import CSV de Google Ads Editor (campagnes créées en pause — à vérifier et activer vous-même). Ne contient que les campagnes dont le canal mentionne "Google".',
       exportHintBoth: 'Deux exports, deux usages : le brief CSV est votre antisèche pour créer les campagnes vous-même (ou les confier à quelqu\'un) — noms, dates et budgets déjà calculés, prêts à copier-coller. Sur Google Ads en particulier ? Prenez plutôt "Exporter pour Google Ads Editor" : ce fichier-là s\'importe directement dans l\'outil et crée les campagnes pour vous, en pause, prêtes à vérifier puis activer.',
       totalPaidBudget: 'Budget média total',
-      budgetDrift: (liveBudget) => `Le budget simulé dans « Stratégie Marketing » a changé (${liveBudget.toLocaleString()} €) — régénère pour l'appliquer ici.`,
+      budgetDrift: (liveBudget) => `Le budget simulé dans « Stratégie Marketing » a changé (${liveBudget.toLocaleString('fr-FR')} €) — régénère pour l'appliquer ici.`,
       channelLink: 'Lien plateforme'
     },
     benchmarks: {
@@ -735,7 +735,7 @@ export const translations = {
         months: 'mois',
         breakEven: 'Seuil de rentabilité',
         clients: 'clients payants',
-        breakEvenNote: (users, revenue, arpu) => `≈ ${revenue.toLocaleString()} €/mois à ${arpu} €/client`,
+        breakEvenNote: (users, revenue, arpu) => `≈ ${revenue.toLocaleString('fr-FR')} €/mois à ${arpu} €/client`,
         arpuLabel: 'Pourquoi cet ARPU :',
         breakdown: 'Répartition du budget',
         runwayChartTitle: 'Trajectoire du budget',
@@ -789,6 +789,14 @@ export const translations = {
       settingsBody: "Chaque catégorie correspond à un usage précis. Préférences mémorise votre thème, votre langue et vos réglages d'affichage d'une visite à l'autre. Statistiques active Cloudflare Web Analytics pour mesurer la fréquentation du site. Marketing active Meta Pixel et LinkedIn Insight Tag pour mesurer l'efficacité de nos campagnes publicitaires. Activez uniquement ce que vous souhaitez : aucune catégorie optionnelle ne se déclenche sans votre accord.",
       collapse: 'Réduire',
       reopen: 'Cookies & vie privée'
+    },
+    planTranslation: {
+      running: 'Traduction du plan en français…',
+      error: 'La traduction n\'a pas abouti : le plan reste dans sa langue d\'origine.',
+      retry: 'Réessayer',
+      teamPrompt: 'Ce plan d\'équipe est rédigé en anglais.',
+      teamAction: 'Traduire en français',
+      historyDetail: 'Plan traduit en français'
     },
     collab: {
       presenceTitle: 'Personnes ayant ce plan ouvert en ce moment',
@@ -885,6 +893,20 @@ export const translations = {
       changelog: {
         title: 'Changelog',
         entries: [
+          {
+            date: '26 décembre 2026',
+            title: 'Le plan suit la langue de l\'interface, les notifications ouvrent la bonne section',
+            items: [
+              'Changer de langue traduit désormais un plan déjà généré, et revenir à la langue précédente restitue les textes d\'origine. Sur un plan d\'équipe, la traduction se lance depuis un bouton, car elle change le plan pour tout le monde',
+              'Les notifications, le fil d\'activité et les résultats des agents IA s\'affichent dans la langue choisie',
+              'Cliquer sur une notification ouvre la section concernée (et le commentaire pour une mention), sur mobile comme sur ordinateur',
+              'Sur mobile, les flèches et le sommaire affichent la section juste sous la barre de navigation',
+              'Calendrier : le bouton « Aujourd\'hui » et la grille tiennent dans l\'écran sur mobile, et le calendrier du tableau de bord montre le mois entier sur ordinateur',
+              'Corrige un plan partagé en lecture seule qui était illisible sur ordinateur',
+              'Les changements de roadmap faits par le copilote ou par une reconstruction ne sont plus annulés à la réouverture du plan',
+              'Nombreuses retouches d\'affichage : questionnaire, « Mes plans », infobulles, graphiques, formats des nombres, pages Intégrations, Versions et Mon espace'
+            ]
+          },
           {
             date: '24 août 2026',
             title: 'Grand audit responsive Mobile & tablette',
@@ -1536,7 +1558,7 @@ export const translations = {
             label: 'Compte & accès',
             items: [
               'Tarification à 3 offres (Gratuit / Pro / Entreprise), abonnement Stripe',
-              'Recherche globale (⌘K), FR / EN',
+              'Recherche globale (⌘K), FR / EN : le plan, les notifications et les résultats des agents suivent la langue choisie',
               'Bannière de consentement cookies RGPD avec 4 catégories réelles, connectée à Cloudflare Web Analytics, Meta Pixel et LinkedIn Insight Tag',
               'Application installable (PWA) : icône sur l\'écran d\'accueil, ouverture en plein écran sans barre de navigateur'
             ]
@@ -1568,7 +1590,7 @@ export const translations = {
               'Notifications email (Resend) et Slack : génération terminée, rappel d\'inactivité, résumé hebdomadaire',
               'Webhooks sortants (Zapier-compatible), modèles de plan par duplication, galerie publique opt-in',
               'Export PDF, PPTX (pitch deck personnalisable), CSV, PNG, JSON, rapport de conformité investisseurs (RGPD + financier), partage par lien ou image Open Graph',
-              'Recherche globale (⌘K), FR / EN',
+              'Recherche globale (⌘K), FR / EN : le plan, les notifications et les résultats des agents suivent la langue choisie',
               'Bannière de consentement cookies RGPD avec 4 catégories réelles, connectée à Cloudflare Web Analytics, Meta Pixel et LinkedIn Insight Tag',
               'Application installable (PWA) : icône sur l\'écran d\'accueil, ouverture en plein écran sans barre de navigateur, premier chargement quasi instantané depuis le cache',
               'Bibliothèque de versions "avant/après" : un instantané complet du plan à chaque enregistrement, comparable à tout moment (roadmap, personas, finances, budget, KPIs, résumé exécutif)',
@@ -2640,7 +2662,7 @@ export const translations = {
       exportGoogleAdsHint: 'File in Google Ads Editor\'s CSV import format (campaigns created paused — review and enable them yourself). Only includes campaigns whose channel mentions "Google".',
       exportHintBoth: 'Two exports, two jobs: the campaign brief CSV is your cheat sheet for building campaigns yourself (or handing them off) — names, dates and budgets already worked out, ready to copy-paste. Running on Google Ads specifically? Grab "Export for Google Ads Editor" instead — that file imports straight into the tool and builds the campaigns for you, paused and ready to review before you flip them on.',
       totalPaidBudget: 'Total media budget',
-      budgetDrift: (liveBudget) => `The simulated budget in "Marketing Strategy" has changed (${liveBudget.toLocaleString()} €) — regenerate to apply it here.`,
+      budgetDrift: (liveBudget) => `The simulated budget in "Marketing Strategy" has changed (${liveBudget.toLocaleString('en-US')} €) — regenerate to apply it here.`,
       channelLink: 'Platform link'
     },
     benchmarks: {
@@ -2921,7 +2943,7 @@ export const translations = {
         months: 'months',
         breakEven: 'Break-even point',
         clients: 'paying customers',
-        breakEvenNote: (users, revenue, arpu) => `≈ €${revenue.toLocaleString()}/month at €${arpu}/customer`,
+        breakEvenNote: (users, revenue, arpu) => `≈ €${revenue.toLocaleString('en-US')}/month at €${arpu}/customer`,
         arpuLabel: 'Why this ARPU:',
         breakdown: 'Budget breakdown',
         runwayChartTitle: 'Budget trajectory',
@@ -2975,6 +2997,14 @@ export const translations = {
       settingsBody: "Each category serves a specific purpose. Preferences remembers your theme, language and display settings across visits. Statistics enables Cloudflare Web Analytics to measure site traffic. Marketing enables Meta Pixel and LinkedIn Insight Tag to measure our ad campaign performance. Turn on only what you want: no optional category runs without your consent.",
       collapse: 'Collapse',
       reopen: 'Cookies & privacy'
+    },
+    planTranslation: {
+      running: 'Translating your plan into English…',
+      error: 'The translation didn\'t go through: the plan stays in its original language.',
+      retry: 'Retry',
+      teamPrompt: 'This team plan is written in French.',
+      teamAction: 'Translate into English',
+      historyDetail: 'Plan translated into English'
     },
     collab: {
       presenceTitle: 'People with this plan open right now',
@@ -3071,6 +3101,20 @@ export const translations = {
       changelog: {
         title: 'Changelog',
         entries: [
+          {
+            date: 'December 26, 2026',
+            title: 'Plans follow the interface language, notifications open the right section',
+            items: [
+              'Switching language now translates an already generated plan, and switching back restores the original wording. On a team plan, translation is started from a button, since it changes the plan for everyone',
+              'Notifications, the activity feed and AI agent results are shown in the chosen language',
+              'Clicking a notification opens the section it is about (and the comment, for a mention), on mobile and desktop',
+              'On mobile, the arrows and the table of contents show the section right below the navigation bar',
+              'Calendar: the "Today" button and the grid fit the screen on mobile, and the dashboard calendar shows the whole month on desktop',
+              'Fixed read-only shared plans being unreadable on desktop',
+              'Roadmap changes made by the copilot or by a rebuild are no longer undone when the plan is reopened',
+              'Many display touch-ups: questionnaire, "My plans", tooltips, charts, number formats, Integrations, Versions and My space pages'
+            ]
+          },
           {
             date: 'August 24, 2026',
             title: 'Major Mobile & tablet responsive audit',
@@ -3722,7 +3766,7 @@ export const translations = {
             label: 'Account & access',
             items: [
               '3-tier pricing (Free / Pro / Enterprise), Stripe subscription',
-              'Global search (⌘K), FR / EN',
+              'Global search (⌘K), FR / EN: plans, notifications and agent results follow the chosen language',
               'GDPR cookie consent banner with 4 real categories, wired to Cloudflare Web Analytics, Meta Pixel and LinkedIn Insight Tag',
               'Installable app (PWA): home screen icon, full-screen launch with no browser chrome'
             ]
@@ -3754,7 +3798,7 @@ export const translations = {
               'Email (Resend) and Slack notifications: generation done, inactivity reminder, weekly digest',
               'Outbound webhooks (Zapier-compatible), plan templates via duplication, opt-in public gallery',
               'PDF, PPTX (customizable pitch deck), CSV, PNG, JSON export, investor compliance report (GDPR + financials), link sharing or dedicated Open Graph image',
-              'Global search (⌘K), FR / EN',
+              'Global search (⌘K), FR / EN: plans, notifications and agent results follow the chosen language',
               'GDPR cookie consent banner with 4 real categories, wired to Cloudflare Web Analytics, Meta Pixel and LinkedIn Insight Tag',
               'Installable app (PWA): home screen icon, full-screen launch with no browser chrome, near-instant first load from cache',
               '"Before/after" version library: a full snapshot of the plan on every save, comparable at any time (roadmap, personas, financials, budget, KPIs, executive summary)',

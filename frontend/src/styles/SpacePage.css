@@ -53,6 +53,11 @@
   flex-wrap: wrap;
 }
 
+/* Sur téléphone, le retour a sa ligne : à côté du titre, il l'écrasait. */
+@media (max-width: 640px) {
+  .space-page-header .team-back-btn { flex-basis: 100%; }
+}
+
 .space-page-title {
   display: flex;
   align-items: center;

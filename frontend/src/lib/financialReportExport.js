@@ -1,5 +1,5 @@
 import { t } from './i18n'
-import { formatMoney as formatMoneyDisplay } from './currency'
+import { formatMoney as formatMoneyDisplay, formatNumber } from './currency'
 import { resolveBudgetAmount } from './budgetTiers'
 import { downloadBlob, slug, toDataUrl } from './pdfExport'
 
@@ -126,7 +126,7 @@ export async function exportFinancialReportPdf(plan, lang, branding) {
           ],
           [
             formatMoney(financials.monthlyBurn),
-            `${financials.runwayMonths} ${t(lang, 'outputs.financials.months')}`,
+            `${formatNumber(financials.runwayMonths, lang)} ${t(lang, 'outputs.financials.months')}`,
             `${financials.breakEvenUsers} ${t(lang, 'outputs.financials.clients')}`
           ]
         ]
@@ -324,7 +324,7 @@ export async function exportFinancialReportDocx(plan, lang, branding) {
       new Paragraph({ children: [new TextRun({ text: t(lang, 'outputs.financials.title'), color: '9184D9', bold: true, size: 24 })], spacing: { before: 200, after: 100 } }),
       dataTable(
         [t(lang, 'outputs.financials.monthlyBurn'), t(lang, 'outputs.financials.runway'), t(lang, 'outputs.financials.breakEven')],
-        [[formatMoney(financials.monthlyBurn), `${financials.runwayMonths} ${t(lang, 'outputs.financials.months')}`, `${financials.breakEvenUsers} ${t(lang, 'outputs.financials.clients')}`]]
+        [[formatMoney(financials.monthlyBurn), `${formatNumber(financials.runwayMonths, lang)} ${t(lang, 'outputs.financials.months')}`, `${financials.breakEvenUsers} ${t(lang, 'outputs.financials.clients')}`]]
       ),
       new Paragraph({ text: '', spacing: { after: 200 } }),
 

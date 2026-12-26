@@ -97,7 +97,7 @@ const MIN_WIDTH = 180
 const MAX_WIDTH = 340
 const DEFAULT_WIDTH = 244
 
-export default function PlanSidebar({ lang, onNewPlan, changeLog, onClearHistory, comments, onAddComment, onDeleteComment, currentUserId, onSectionSelect, activeSection, teamMembers, copilotHistory, mobileIndex, mobileTotal, onPrevSection, onNextSection, onCompareVersions }) {
+export default function PlanSidebar({ lang, onNewPlan, changeLog, onClearHistory, comments, onAddComment, onDeleteComment, currentUserId, onSectionSelect, activeSection, teamMembers, copilotHistory, mobileIndex, mobileTotal, onPrevSection, onNextSection, onCompareVersions, commentFocus }) {
   // Repliée par défaut sous 900px (tablette/mobile) — sur mobile, "repliée" affiche une
   // simple barre (précédent/section active/suivant), "dépliée" ouvre le sommaire complet en
   // feuille modale plutôt qu'en colonne poussant tout le contenu vers le bas (ancien
@@ -111,6 +111,9 @@ export default function PlanSidebar({ lang, onNewPlan, changeLog, onClearHistory
     window.addEventListener('resize', onResize)
     return () => window.removeEventListener('resize', onResize)
   }, [])
+  // Passage en affichage étroit (rotation d'une tablette...) : un sommaire resté déplié
+  // s'ouvrirait tout seul en feuille modale par-dessus le plan.
+  useEffect(() => { if (isMobile) setCollapsed(true) }, [isMobile])
   useBodyScrollLock(isMobile && !collapsed)
   const [width, setWidth] = useState(() => Number(localStorage.getItem('plp_sidebar_width')) || DEFAULT_WIDTH)
   const [activeId, setActiveId] = useState(FIRST_ID)
@@ -292,6 +295,21 @@ export default function PlanSidebar({ lang, onNewPlan, changeLog, onClearHistory
     })
   }
 
+  // Notification de commentaire : ouvrir le panneau et montrer le commentaire visé.
+  const commentRefs = useRef({})
+  useEffect(() => {
+    if (!commentFocus) return
+    setCollapsed(false)
+    setCommentsOpen(true)
+    if (comments?.length) {
+      markCommentsRead(currentUserId, comments.map(c => c.id))
+      setReadVersion(x => x + 1)
+    }
+    const timer = setTimeout(() => commentRefs.current[commentFocus.id]?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 300)
+    return () => clearTimeout(timer)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [commentFocus])
+
   const toggleNovaHistory = () => {
     if (collapsed) {
       setCollapsed(false)
@@ -307,7 +325,9 @@ export default function PlanSidebar({ lang, onNewPlan, changeLog, onClearHistory
       ref={el => { itemRefs.current[id] = el }}
       href={`#${id}`}
       className={`plan-sidebar-item ${activeId === id ? 'active' : ''}`}
-      onClick={() => goTo(id)}
+      // En affichage paginé, la section n'est pas encore affichée au moment du clic :
+      // c'est PlanViewer qui défile, l'ancre native ne doit pas s'en mêler.
+      onClick={(e) => { if (isMobile) e.preventDefault(); goTo(id) }}
       title={collapsed ? t(lang, labelKey) : undefined}
     >
       <span className="plan-sidebar-icon"><Icon width={16} height={16} /></span>
@@ -491,7 +511,11 @@ export default function PlanSidebar({ lang, onNewPlan, changeLog, onClearHistory
               {!!comments?.length && (
                 <div className="plan-sidebar-history-list">
                   {comments.map(comment => (
-                    <div className="plan-sidebar-comment" key={comment.id}>
+                    <div
+                      className={`plan-sidebar-comment ${commentFocus?.id === comment.id ? 'is-focused' : ''}`}
+                      key={comment.id}
+                      ref={el => { commentRefs.current[comment.id] = el }}
+                    >
                       <div className="plan-sidebar-comment-head">
                         <span className="change-section-tag">{topicLabel(comment.section, lang)}</span>
                         <span className="plan-sidebar-history-author">{comment.authorName}</span>

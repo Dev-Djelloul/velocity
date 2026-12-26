@@ -1,6 +1,6 @@
 import { useState, useMemo } from 'react'
 import { t } from '../lib/i18n'
-import { formatMoney } from '../lib/currency'
+import { formatMoney, formatNumber } from '../lib/currency'
 import { generateFinancials } from '../lib/extendedGenerator'
 import { generateMarketingStrategy } from '../lib/planGenerator'
 import { sprintCount } from '../lib/engine'
@@ -60,7 +60,7 @@ export default function WhatIfScenarios({ plan, lang }) {
 
   const statRow = (labelKey, simValue, baseValue, unit, formatFn) => {
     const d = delta(simValue, baseValue)
-    const fmt = formatFn || ((v) => v.toLocaleString())
+    const fmt = formatFn || ((v) => formatNumber(v, lang))
     return (
       <div className="sim-stat">
         <span className="sim-stat-label">{t(lang, labelKey)}</span>

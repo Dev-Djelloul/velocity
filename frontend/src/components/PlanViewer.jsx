@@ -25,7 +25,7 @@ import InfoModal from './InfoModal'
 import CopilotChat from './CopilotChat'
 import CoverPicker from './CoverPicker'
 import PresenceBar from './PresenceBar'
-import { connectCollab, seedDocFromRoadmap, roadmapFromDoc, applyRoadmapDiff } from '../lib/collab'
+import { connectCollab, seedDocFromRoadmap, roadmapFromDoc, applyRoadmapDiff, replaceRoadmapInDoc } from '../lib/collab'
 import { sendTeamPresenceHeartbeat, clearTeamPresence } from '../lib/serverStorage'
 import { generateMarketingStrategy, generateRoadmap } from '../lib/planGenerator'
 import { generateFinancials } from '../lib/extendedGenerator'
@@ -33,7 +33,8 @@ import { resolveBudgetAmount } from '../lib/budgetTiers'
 import { weeksFromKey, weeksKeyFor } from '../lib/timelineTiers'
 import BudgetTimelineCard from './BudgetTimelineCard'
 import { formatMoney } from '../lib/currency'
-import { savePlan as savePlanToStorage } from '../lib/planStorage'
+import { savePlan as savePlanToStorage, getAllPlans } from '../lib/planStorage'
+import { planLanguage, buildPlanTranslation, applyPlanTranslation, healRoadmapLanguage } from '../lib/planTranslation'
 import { notifyMentions } from '../lib/serverStorage'
 import { useAuth, useUser, useTeam } from '../lib/auth'
 import { t } from '../lib/i18n'
@@ -92,7 +93,7 @@ function daysUntilLaunch(launchIso) {
   return Math.ceil((launch - Date.now()) / 86400000)
 }
 
-export default function PlanViewer({ plan: initialPlan, justGenerated, onReset, lang, isPro, onRequestUpgrade, readOnly, onDuplicateReadOnly, novaToggle, onCompareVersions }) {
+export default function PlanViewer({ plan: initialPlan, justGenerated, onReset, lang, isPro, onRequestUpgrade, readOnly, onDuplicateReadOnly, novaToggle, onCompareVersions, onPlanSaved, focus, onFocusHandled }) {
   // Choke point unique : un plan partagé (lien /s/:id) ouvert par un visiteur
   // connecté avec SON PROPRE compte ne doit jamais pouvoir écraser le plan d'un autre —
   // avant ce garde-fou, n'importe quel visiteur connecté pouvait modifier la roadmap, le
@@ -101,7 +102,15 @@ export default function PlanViewer({ plan: initialPlan, justGenerated, onReset, 
   // touché, mais le contenu "data" du plan l'était). En "masquant" savePlan ici, tous les
   // appels existants (une quinzaine, un par section éditable) sont neutralisés d'un coup
   // sans avoir à toucher chacun individuellement.
-  const savePlan = (p) => (readOnly ? p : savePlanToStorage(p))
+  const savePlan = (p, options) => {
+    if (readOnly) return p
+    const saved = savePlanToStorage(p, options)
+    // App garde sa propre copie du plan (réutilisée en revenant sur cette page, par les
+    // versions et le rapport financier) : sans ce retour, elle restait à l'ancienne version.
+    // En microtâche, car savePlan est aussi appelé depuis des fonctions de mise à jour.
+    queueMicrotask(() => onPlanSaved?.(saved))
+    return saved
+  }
   const { userId } = useAuth()
   const { user } = useUser()
   const team = useTeam()
@@ -136,20 +145,98 @@ export default function PlanViewer({ plan: initialPlan, justGenerated, onReset, 
   // de recevoir d'un pair (le remote-update met à jour cette ref en même temps que plan).
   const collabRef = useRef(null)
   const lastSyncedRoadmapRef = useRef(plan.roadmap)
+  const planRef = useRef(plan)
+  planRef.current = plan
+  const translatingRef = useRef(false)
+  const translatedHereRef = useRef(false)
+  const mountedRef = useRef(true)
+  useEffect(() => {
+    mountedRef.current = true
+    return () => { mountedRef.current = false }
+  }, [])
+  const [translation, setTranslation] = useState({ status: 'idle', target: null })
 
   const isDirty = pendingChanges.length > 0
+  const contentLang = planLanguage(plan)
+  const needsTranslation = !readOnly && contentLang !== lang
+  const isTeamPlan = !!(plan.team_id || team.teamId)
+
+  const publishRoadmap = (roadmap, detail) => {
+    if (!collabRef.current) return
+    replaceRoadmapInDoc(collabRef.current.doc, roadmap, detail)
+    lastSyncedRoadmapRef.current = roadmap
+  }
+
+  // La langue de l'interface a changé depuis la génération : traduit le contenu du plan.
+  const translatePlan = async (target) => {
+    if (translatingRef.current) return
+    translatingRef.current = true
+    setTranslation({ status: 'running', target })
+    try {
+      const result = await buildPlanTranslation(planRef.current, target)
+      // Plan fermé entre-temps : ne pas réécrire une copie périmée par-dessus une version plus
+      // récente. Les textes traduits sont en cache, la prochaine ouverture sera immédiate.
+      if (!mountedRef.current) return
+      translatedHereRef.current = true
+      const apply = (p) => applyPlanTranslation(p, result)
+      lastSavedPlanRef.current = apply(lastSavedPlanRef.current)
+      // Seuls les plans déjà enregistrés sont réécrits (pas une démo jamais sauvegardée).
+      if (getAllPlans().some(p => p.id === lastSavedPlanRef.current.id)) savePlan(lastSavedPlanRef.current, { snapshot: false })
+      publishRoadmap(apply(planRef.current).roadmap, t(target, 'planTranslation.historyDetail'))
+      setPlan(apply)
+      setTranslation({ status: 'idle', target: null })
+    } catch {
+      setTranslation({ status: 'error', target })
+    } finally {
+      translatingRef.current = false
+    }
+  }
+
+  // Automatique pour un plan personnel ; sur un plan d'équipe, la traduction changerait le
+  // plan de tout le monde, elle reste donc un choix explicite (bouton du bandeau).
+  useEffect(() => {
+    if (!needsTranslation || isTeamPlan || translation.status === 'running') return
+    if (translation.status === 'error' && translation.target === lang) return
+    translatePlan(lang)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [needsTranslation, isTeamPlan, lang, translation.status])
   const mobileSectionIndex = SECTION_LIST.findIndex(s => s.id === mobileSectionId)
 
-  // Change de section (sommaire replié en grille d'icônes sur mobile, ou boutons
-  // précédent/suivant) — remonte en haut du contenu principal à chaque changement, sinon
-  // on resterait scrollé au milieu d'une section qui vient de disparaître.
+  // Une seule série de défilements à la fois : deux « smooth » rapprochés s'annulent.
+  const sectionScrollTimers = useRef([])
+  const scrollToSection = (id, { settle = false } = {}) => {
+    sectionScrollTimers.current.forEach(clearTimeout)
+    const scroll = () => {
+      // En affichage paginé, le tableau de bord reprend en haut de page ; les autres sections
+      // s'affichent sous la barre de navigation, sans avoir à passer la couverture et l'en-tête.
+      if (window.innerWidth < 900 && id === SECTION_LIST[0].id) window.scrollTo({ top: 0, behavior: 'smooth' })
+      else document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    }
+    // Après l'affichage de la section ; `settle` ajoute un second passage, pour un plan tout
+    // juste ouvert dont une image ou un graphique au-dessus finit de charger.
+    sectionScrollTimers.current = (settle ? [50, 900] : [50]).map(delay => setTimeout(scroll, delay))
+  }
+
+  // Change de section (sommaire ou boutons précédent/suivant).
   const goToMobileSection = (id) => {
     setMobileSectionId(id)
-    // Ne force le retour en haut de page qu'en layout mobile/tablette paginé (voir le
-    // @media de PlanSidebar.css) — en desktop, le clic vient du sommaire qui gère déjà son
-    // propre scroll-vers-la-section via l'ancre native, un window.scrollTo ici l'écraserait.
-    if (window.innerWidth < 900) window.scrollTo({ top: 0, behavior: 'smooth' })
+    // En desktop, le clic vient du sommaire, qui défile déjà via son ancre native.
+    if (window.innerWidth < 900) scrollToSection(id)
   }
+
+  // Arrivée depuis une notification : afficher la section concernée (en mobile, une seule
+  // est visible à la fois) et, pour un commentaire, ouvrir le panneau Commentaires.
+  const [commentFocus, setCommentFocus] = useState(null)
+  useEffect(() => {
+    if (!focus) return
+    if (focus.sectionId) {
+      setMobileSectionId(focus.sectionId)
+      scrollToSection(focus.sectionId, { settle: true })
+    }
+    if (focus.comments) setCommentFocus({ id: focus.commentId, nonce: focus.nonce })
+    onFocusHandled?.()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [focus])
 
   // Collaboration temps réel sur la roadmap (voir lib/collab.js + backend Durable Object) :
   // ouvre un Y.Doc partagé par plan.id, amorcé depuis la roadmap actuelle si le doc est
@@ -165,7 +252,13 @@ export default function PlanViewer({ plan: initialPlan, justGenerated, onReset, 
       // absent sur le message "init" (simple synchronisation initiale, pas une édition).
       onRoadmap: (doc, meta) => {
         const prev = lastSyncedRoadmapRef.current
-        const next = roadmapFromDoc(doc, plan.roadmap)
+        let next = roadmapFromDoc(doc, plan.roadmap)
+        // Rattrapage de langue à la seule synchronisation initiale : appliqué à chaque édition
+        // reçue, deux personnes en langues différentes se renverraient la roadmap en boucle.
+        if (meta?.init && !readOnly && (!isTeamPlan || translatedHereRef.current)) {
+          next = healRoadmapLanguage(next, planRef.current)
+          replaceRoadmapInDoc(doc, next)
+        }
         lastSyncedRoadmapRef.current = next
         setPlan(p => {
           const nextPlan = { ...p, roadmap: next }
@@ -188,7 +281,7 @@ export default function PlanViewer({ plan: initialPlan, justGenerated, onReset, 
       },
       onPresence: setPresencePeers,
       onReady: () => {
-        seedDocFromRoadmap(collab.doc, plan.roadmap)
+        seedDocFromRoadmap(collab.doc, planRef.current.roadmap)
         const name = user?.fullName || user?.firstName || (lang === 'fr' ? 'Anonyme' : 'Anonymous')
         collab.sendPresence(name, user?.imageUrl, userId)
       }
@@ -664,6 +757,8 @@ export default function PlanViewer({ plan: initialPlan, justGenerated, onReset, 
     })
     setPlan(savedPlan)
     lastSavedPlanRef.current = savedPlan
+    // Copilote et régénération modifient la roadmap sans passer par le document partagé.
+    publishRoadmap(savedPlan.roadmap)
     setPendingChanges([])
     setJustSaved(true)
     setTimeout(() => setJustSaved(false), 2500)
@@ -674,6 +769,8 @@ export default function PlanViewer({ plan: initialPlan, justGenerated, onReset, 
   // déplacée, KPI édité...) resteraient affichées malgré le bandeau qui disparaît.
   const handleDiscardChanges = () => {
     setPlan(lastSavedPlanRef.current)
+    // Sur un plan d'équipe, le document partagé contient aussi les éditions des autres.
+    if (!isTeamPlan) publishRoadmap(lastSavedPlanRef.current.roadmap)
     setPendingChanges([])
   }
 
@@ -763,15 +860,17 @@ export default function PlanViewer({ plan: initialPlan, justGenerated, onReset, 
           aria-hidden="true"
         />
       )}
+    {/* Hors de .plan-viewer-layout (rangée sommaire + contenu) : placé dedans, le bandeau
+        devenait une colonne et écrasait le plan partagé sur ordinateur. */}
+    {readOnly && (
+      <div className="readonly-banner" role="status">
+        <span>{t(lang, 'app.readOnlyBanner')}</span>
+        <button className="btn-primary" onClick={() => onDuplicateReadOnly?.(plan)}>
+          <IconCopy width={14} height={14} /> {t(lang, 'app.readOnlyDuplicate')}
+        </button>
+      </div>
+    )}
     <div className="plan-viewer-layout">
-      {readOnly && (
-        <div className="readonly-banner" role="status">
-          <span>{t(lang, 'app.readOnlyBanner')}</span>
-          <button className="btn-primary" onClick={() => onDuplicateReadOnly?.(plan)}>
-            <IconCopy width={14} height={14} /> {t(lang, 'app.readOnlyDuplicate')}
-          </button>
-        </div>
-      )}
       {!readOnly && isDirty && (
         <div className="unsaved-banner" role="status">
           <div className="unsaved-banner-head">
@@ -806,6 +905,7 @@ export default function PlanViewer({ plan: initialPlan, justGenerated, onReset, 
         currentUserId={userId}
         onSectionSelect={goToMobileSection}
         activeSection={mobileSectionId}
+        commentFocus={commentFocus}
         mobileIndex={mobileSectionIndex}
         mobileTotal={SECTION_LIST.length}
         onPrevSection={() => goToMobileSection(SECTION_LIST[mobileSectionIndex - 1].id)}
@@ -813,6 +913,26 @@ export default function PlanViewer({ plan: initialPlan, justGenerated, onReset, 
         onCompareVersions={plan.id && !readOnly ? onCompareVersions : undefined}
       />
       <div className="plan-viewer plan-viewer-main" ref={captureRef}>
+      {needsTranslation && (
+        <div className="translation-banner" role="status">
+          {translation.status === 'running' ? (
+            <>
+              <span className="translation-banner-spinner" aria-hidden="true" />
+              <span>{t(lang, 'planTranslation.running')}</span>
+            </>
+          ) : translation.status === 'error' && translation.target === lang ? (
+            <>
+              <span>{t(lang, 'planTranslation.error')}</span>
+              <button className="btn-secondary" onClick={() => translatePlan(lang)}>{t(lang, 'planTranslation.retry')}</button>
+            </>
+          ) : isTeamPlan ? (
+            <>
+              <span>{t(lang, 'planTranslation.teamPrompt')}</span>
+              <button className="btn-secondary" onClick={() => translatePlan(lang)}>{t(lang, 'planTranslation.teamAction')}</button>
+            </>
+          ) : null}
+        </div>
+      )}
       {plan.id && (
         <div className={`plan-cover-banner ${plan.coverImage ? 'has-image' : ''}`} ref={coverBannerRef}>
           {plan.coverImage && (
@@ -853,7 +973,8 @@ export default function PlanViewer({ plan: initialPlan, justGenerated, onReset, 
         </div>
       )}
 
-      {generatedDateTime && (
+      {/* « On reprend où tu t'es arrêté ? » ne s'adresse pas au visiteur d'un plan partagé. */}
+      {generatedDateTime && !readOnly && (
         <div className={`plan-confirmation ${justGenerated ? 'just-generated' : 'loaded'}`}>
           <span className="plan-confirmation-icon" aria-hidden="true">
             {justGenerated ? <IconRocket width={22} height={22} /> : <img src="/assets/icons/icons8-clock.gif" width={22} height={22} alt="" />}

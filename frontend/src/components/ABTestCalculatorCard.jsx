@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { sampleSizePerVariant, estimatedDurationDays } from '../lib/abTestCalculator'
 import { t } from '../lib/i18n'
+import { formatNumber } from '../lib/currency'
 import { IconGauge, IconUser, IconClock } from './Icons'
 import '../styles/ABTestCalculatorCard.css'
 
@@ -44,7 +45,7 @@ export default function ABTestCalculatorCard({ lang }) {
             <div className="abtest-stat">
               <span className="abtest-stat-icon"><IconUser width={16} height={16} /></span>
               <div>
-                <div className="abtest-stat-value">{Number.isFinite(perVariant) ? perVariant.toLocaleString() : '—'}</div>
+                <div className="abtest-stat-value">{Number.isFinite(perVariant) ? formatNumber(perVariant, lang) : '—'}</div>
                 <div className="abtest-stat-label">{t(lang, 'outputs.abSampleSize')} / {t(lang, 'outputs.abVariant')}</div>
               </div>
             </div>
