@@ -1,10 +1,12 @@
 /* VelocityLaunch Design System */
 @font-face {
-  font-family: 'Indie Flower';
-  src: url('/fonts/indie-flower-latin.woff2') format('woff2');
-  font-weight: 400;
+  font-family: "Josefin Sans";
   font-style: normal;
+  font-weight: 300 700;
   font-display: swap;
+  size-adjust: 108%;
+  ascent-override: 87%;
+  src: url("/fonts/josefin-latin.woff2") format("woff2");
 }
 
 @font-face {

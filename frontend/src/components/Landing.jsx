@@ -297,11 +297,13 @@ export default function Landing({ lang, onStartClick, onOpenDemo, onDiscoverClic
         <div className="founder-note">
           <p>{tLanding(lang, 'founder.why')}</p>
           <p>{tLanding(lang, 'founder.invite')}</p>
-          <p className="founder-signature">
-            <span className="founder-signature-brand">Digital Blue Skye AI</span>
-            <span className="founder-signature-sep" aria-hidden="true">·</span>
-            <span className="founder-signature-role">{tLanding(lang, 'founder.signature')}</span>
-          </p>
+          <div className="founder-signature-wrap">
+            <a className="signature" href="https://digitalblueskye.com/" target="_blank" rel="noopener author"
+              aria-label="Founded & Designed by Digital Blue Skye" title="digitalblueskye.com" draggable="false">
+              <span><small>Founded &amp;<br />Designed by</small></span>
+              <img src="/img/dbs.jpg" alt="Digital Blue Skye" width="44" height="33" />
+            </a>
+          </div>
         </div>
 
         {images.teamFounders && (

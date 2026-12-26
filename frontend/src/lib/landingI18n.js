@@ -89,8 +89,7 @@ export const landingTranslations = {
     founder: {
       title: 'Pourquoi j’ai créé VelocityLaunch',
       why: 'Préparer un lancement oblige souvent à jongler entre un business plan, un plan marketing et un backlog, chacun dans son outil. J’ai créé VelocityLaunch pour les réunir : vous répondez à un questionnaire et vous repartez avec un seul plan, à exécuter, ajuster et partager.',
-      invite: 'Le produit évolue en continu. Essayez-le sur votre propre projet : c’est le meilleur moyen de juger ce qu’il vaut.',
-      signature: 'créateur de VelocityLaunch'
+      invite: 'Le produit évolue en continu. Essayez-le sur votre propre projet : c’est le meilleur moyen de juger ce qu’il vaut.'
     },
     useCases: {
       title: 'Pour qui ?',
@@ -253,8 +252,7 @@ export const landingTranslations = {
     founder: {
       title: 'Why I built VelocityLaunch',
       why: 'Preparing a launch often means juggling a business plan, a marketing plan and a backlog, each in its own tool. I built VelocityLaunch to bring them together: answer one questionnaire and leave with a single plan to execute, adjust and share.',
-      invite: 'The product keeps evolving. Try it on your own project: that’s the best way to judge it.',
-      signature: 'founder of VelocityLaunch'
+      invite: 'The product keeps evolving. Try it on your own project: that’s the best way to judge it.'
     },
     useCases: {
       title: 'Who is it for?',
