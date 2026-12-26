@@ -135,12 +135,6 @@ export function useAiImages() {
     dashboardPreviewAlt: '/assets/ai-images/modern-saas-dashboard-dark-mode-ui-preview--isomet (1).png',
     dashboardMockup: '/assets/ai-images/gpt-image-2_professional_photo_of_Dashboard_interface_mockup_for_product_launch_platform_col-0.jpg',
 
-    // Aperçu produit v2 (4 cartes) - remplace les 3 précédentes dans Landing.jsx
-    productPreview1: '/assets/ai-images/velocity-product-roadmap-sprint.jpg',
-    productPreview2: '/assets/ai-images/high-level-description-a-3d-render-of-a-_QEvFEFjVXDGbQyI5bRy5LQ_dfn8eFbnRgmWLvCn2EZSYw.jpg',
-    productPreview3: '/assets/ai-images/velocity-product-analytics.jpg',
-    productPreview4: '/assets/ai-images/velocity-product-gantt-velocity.jpg',
-
     // Icônes 3D pour les 4 cartes "Pensé pour les founders pressés" (HowItWorksPage)
     valueFast: '/assets/ai-images/fast.jpg',
     valueBrain: '/assets/ai-images/brain-ai.jpg',

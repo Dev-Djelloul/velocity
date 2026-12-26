@@ -299,6 +299,7 @@ export default function Landing({ lang, onStartClick, onOpenDemo, onDiscoverClic
           <p>{tLanding(lang, 'founder.invite')}</p>
           <p className="founder-signature">
             <span className="founder-signature-brand">Digital Blue Skye AI</span>
+            <span className="founder-signature-sep" aria-hidden="true">·</span>
             <span className="founder-signature-role">{tLanding(lang, 'founder.signature')}</span>
           </p>
         </div>

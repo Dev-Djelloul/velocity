@@ -254,7 +254,7 @@ export const landingTranslations = {
       title: 'Why I built VelocityLaunch',
       why: 'Preparing a launch often means juggling a business plan, a marketing plan and a backlog, each in its own tool. I built VelocityLaunch to bring them together: answer one questionnaire and leave with a single plan to execute, adjust and share.',
       invite: 'The product keeps evolving. Try it on your own project: that’s the best way to judge it.',
-      signature: 'creator of VelocityLaunch'
+      signature: 'founder of VelocityLaunch'
     },
     useCases: {
       title: 'Who is it for?',
