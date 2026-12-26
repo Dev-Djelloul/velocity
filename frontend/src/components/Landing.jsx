@@ -297,7 +297,10 @@ export default function Landing({ lang, onStartClick, onOpenDemo, onDiscoverClic
         <div className="founder-note">
           <p>{tLanding(lang, 'founder.why')}</p>
           <p>{tLanding(lang, 'founder.invite')}</p>
-          <p className="founder-signature">{tLanding(lang, 'founder.signature')}</p>
+          <p className="founder-signature">
+            <span className="founder-signature-brand">Digital Blue Skye AI</span>
+            <span className="founder-signature-role">{tLanding(lang, 'founder.signature')}</span>
+          </p>
         </div>
 
         {images.teamFounders && (

@@ -770,8 +770,28 @@
 }
 
 .founder-signature {
-  color: var(--color-text-primary);
-  font-weight: var(--font-weight-semibold);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-top: 2rem !important;
+}
+
+/* Signature de l'auteur : même titre que sur digitalblueskye.com */
+.founder-signature-brand {
+  background: linear-gradient(90deg, #4fd1ff 0%, #7c5cff 16%, #30d158 32%, #ffb547 48%, #ff5f6d 64%, #b16cff 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  font-family: 'Indie Flower', cursive;
+  font-size: clamp(2rem, 5vw, 2.75rem);
+  line-height: 1.3;
+  padding: 0 0.1em;
+}
+
+.founder-signature-role {
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-base);
+  letter-spacing: 0.04em;
 }
 
 .testimonials-hero-image {
