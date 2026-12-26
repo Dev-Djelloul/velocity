@@ -22,6 +22,16 @@ export const landingTranslations = {
       title: 'Une carte de contrôle pour votre lancement',
       subtitle: 'Roadmap, sprints et pilotage exécutif se rejoignent dans une seule vue cohérente.'
     },
+    preview: {
+      title: 'Aperçu du produit',
+      subtitle: 'Roadmap en sprints, Gantt et prévisionnel financier, tirés d’un plan de démonstration.',
+      note: 'Captures de l’application avec des données fictives (exemple SaaS « WorkFlow Pro »).',
+      tabs: [
+        { label: 'Roadmap', alt: 'Roadmap en sprints : user stories avec points, rôle et coût' },
+        { label: 'Gantt', alt: 'Diagramme de Gantt : six sprints de décembre à mars, tâches regroupées par responsable' },
+        { label: 'Prévisionnel', alt: 'Prévisionnel financier : dépense mensuelle, runway, seuil de rentabilité et trajectoire du budget' }
+      ]
+    },
     positioning: {
       title: 'Où se situe VelocityLaunch ?',
       subtitle: 'De bons outils existent pour chaque besoin. VelocityLaunch vise un cas précis : obtenir, à partir d’un seul questionnaire, un plan qui relie exécution, marketing et finances.',
@@ -175,6 +185,16 @@ export const landingTranslations = {
     controlCard: {
       title: 'A control card for your launch',
       subtitle: 'Roadmap, sprints and executive oversight come together in one coherent view.'
+    },
+    preview: {
+      title: 'Product preview',
+      subtitle: 'Sprint roadmap, Gantt chart and financial forecast, taken from a demo plan.',
+      note: 'Screenshots of the app with fictional data (“WorkFlow Pro” SaaS example).',
+      tabs: [
+        { label: 'Roadmap', alt: 'Sprint roadmap: user stories with points, role and cost' },
+        { label: 'Gantt', alt: 'Gantt chart: six sprints from December to March, tasks grouped by owner' },
+        { label: 'Forecast', alt: 'Financial forecast: monthly burn, runway, break-even point and budget trajectory' }
+      ]
     },
     positioning: {
       title: 'Where does VelocityLaunch fit?',

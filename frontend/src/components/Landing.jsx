@@ -3,10 +3,25 @@ import { IconClipboard, IconTarget, IconBarChart, IconTrendingUp, IconSparkle, I
 import { t } from '../lib/i18n'
 import { tLanding } from '../lib/landingI18n'
 import { useImageOptimization, useScrollReveal, useAiImages } from '../hooks/useImageOptimization'
+import roadmapFr from '../../assets/img/preview-roadmap-fr.webp'
+import roadmapEn from '../../assets/img/preview-roadmap-en.webp'
+import ganttFr from '../../assets/img/preview-gantt-fr.webp'
+import ganttEn from '../../assets/img/preview-gantt-en.webp'
+import forecastFr from '../../assets/img/preview-forecast-fr.webp'
+import forecastEn from '../../assets/img/preview-forecast-en.webp'
 import '../styles/Landing.css'
+
+// Captures réelles de l'application sur le plan de démonstration (1440 px de large).
+const PREVIEWS = {
+  fr: [[roadmapFr, 720], [ganttFr, 654], [forecastFr, 738]],
+  en: [[roadmapEn, 720], [ganttEn, 654], [forecastEn, 738]]
+}
 
 export default function Landing({ lang, onStartClick, onOpenDemo, onDiscoverClick }) {
   const [hoveredFeature, setHoveredFeature] = useState(null)
+  const [previewTab, setPreviewTab] = useState(0)
+  const previewTabs = tLanding(lang, 'preview.tabs')
+  const [previewSrc, previewHeight] = PREVIEWS[lang === 'en' ? 'en' : 'fr'][previewTab]
   const images = useAiImages()
   const heroImage = useImageOptimization(images.heroIsometric)
   const { ref: statsRef, isVisible: statsVisible } = useScrollReveal()
@@ -155,33 +170,33 @@ export default function Landing({ lang, onStartClick, onOpenDemo, onDiscoverClic
         </div>
       </section>
 
-      {/* Product Preview - 3 vues distinctes de l'interface */}
+      {/* Aperçu du produit : une vue à la fois pour rester lisible */}
       <section className="product-preview" id="product-preview">
         <div className="section-header">
-          <h2>{lang === 'fr' ? 'Aperçu du produit' : 'Product Preview'}</h2>
-          <p>{lang === 'fr' ? 'Roadmap, sprints et pilotage exécutif' : 'Roadmap, sprints and executive overview'}</p>
+          <h2>{tLanding(lang, 'preview.title')}</h2>
+          <p>{tLanding(lang, 'preview.subtitle')}</p>
         </div>
 
-        <div className="preview-grid">
-          <div className="preview-card">
-            <img src={images.productPreview1} alt="Roadmap et sprint Kanban" loading="lazy" />
-            <div className="preview-card-caption">
-              <span>{lang === 'fr' ? 'Roadmap & Sprint' : 'Roadmap & Sprint'}</span>
-            </div>
-          </div>
-          <div className="preview-card">
-            <img src={images.productPreview3} alt="Analytics et widgets" loading="lazy" />
-            <div className="preview-card-caption">
-              <span>{lang === 'fr' ? 'Analytics' : 'Analytics'}</span>
-            </div>
-          </div>
-          <div className="preview-card">
-            <img src={images.productPreview4} alt="Gantt et suivi de vélocité" loading="lazy" />
-            <div className="preview-card-caption">
-              <span>{lang === 'fr' ? 'Gantt & Vélocité' : 'Gantt & Velocity'}</span>
-            </div>
-          </div>
+        <div className="preview-tabs" role="group" aria-label={tLanding(lang, 'preview.title')}>
+          {previewTabs.map((tab, i) => (
+            <button
+              key={tab.label}
+              type="button"
+              className={`preview-tab ${previewTab === i ? 'active' : ''}`}
+              aria-pressed={previewTab === i}
+              onClick={() => setPreviewTab(i)}
+            >
+              {tab.label}
+            </button>
+          ))}
         </div>
+
+        <figure className="preview-figure">
+          <div className="preview-shot">
+            <img src={previewSrc} width="1440" height={previewHeight} alt={previewTabs[previewTab].alt} loading="lazy" />
+          </div>
+          <figcaption>{tLanding(lang, 'preview.note')}</figcaption>
+        </figure>
       </section>
 
       {/* Positioning - où VelocityLaunch se situe face aux catégories d'outils existantes.
