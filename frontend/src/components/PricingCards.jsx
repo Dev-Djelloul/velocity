@@ -1,5 +1,7 @@
 import { useState } from 'react'
 import { getPricingTiers } from '../lib/pricingTiers'
+import { LEGAL_INFO, legalInfoComplete } from '../lib/legalInfo'
+import { isAndroidApp } from '../lib/platform'
 import { IconCheckCircle } from './Icons'
 import '../styles/PricingCards.css'
 
@@ -7,10 +9,13 @@ import '../styles/PricingCards.css'
 // d'auth requise, CTA Pro = inscription) et la vraie modal d'achat (Mon compte, CTA Pro =
 // checkout Stripe). Le mode checkout/marketing ne change que le comportement des CTA —
 // le contenu des offres vient d'une source unique (lib/pricingTiers.js).
-export default function PricingCards({ lang, currentTierId = 'free', onSelectPro, onSelectEnterprise, proLoading, showYearlyDefault }) {
+export default function PricingCards({ lang, currentTierId = 'free', onSelectPro, onSelectEnterprise, proLoading, proUnavailable, showYearlyDefault }) {
   const [interval, setInterval_] = useState(showYearlyDefault ? 'year' : 'month')
   const tiers = getPricingTiers(lang)
   const fr = lang !== 'en'
+  // Pas de vente tant que l'identité légale de l'éditeur n'est pas publiée (sauf en local).
+  const salesClosed = !legalInfoComplete() && !import.meta.env.DEV
+  const inAndroidApp = isAndroidApp()
 
   const formatPrice = (tier) => {
     if (tier.priceLabel) return tier.priceLabel
@@ -30,6 +35,11 @@ export default function PricingCards({ lang, currentTierId = 'free', onSelectPro
           <span className="pricing-interval-save">-17%</span>
         </button>
       </div>
+
+      <p className="pricing-card-v2-yearly-note">
+        {LEGAL_INFO.vatFranchise === true ? (fr ? 'TVA non applicable, art. 293 B du CGI.' : 'VAT not applicable (art. 293 B CGI).') : (fr ? 'Prix TTC.' : 'Prices include VAT.')}{' '}
+        <a href="/cgv">{fr ? 'Conditions de vente' : 'Terms of sale'}</a>
+      </p>
 
       <div className="pricing-cards-grid">
         {tiers.map(tier => {
@@ -61,13 +71,16 @@ export default function PricingCards({ lang, currentTierId = 'free', onSelectPro
                   {isCurrent ? (fr ? 'Plan actuel' : 'Current plan') : (fr ? 'Inclus' : 'Included')}
                 </button>
               )}
-              {tier.cta.type === 'checkout' && (
+              {tier.cta.type === 'checkout' && inAndroidApp && !isCurrent && (
+                <p className="pricing-card-v2-yearly-note">{fr ? 'Non disponible à l\'achat dans l\'application Android.' : 'Not available for purchase in the Android app.'}</p>
+              )}
+              {tier.cta.type === 'checkout' && (!inAndroidApp || isCurrent) && (
                 <button
                   className="pricing-card-v2-cta primary"
-                  disabled={isCurrent || proLoading}
+                  disabled={isCurrent || proLoading || proUnavailable || salesClosed}
                   onClick={() => onSelectPro?.(interval)}
                 >
-                  {isCurrent ? (fr ? 'Plan actuel' : 'Current plan') : proLoading ? (fr ? 'Redirection…' : 'Redirecting…') : (fr ? 'Passer en Pro' : 'Upgrade to Pro')}
+                  {isCurrent ? (fr ? 'Plan actuel' : 'Current plan') : salesClosed ? (fr ? 'Bientôt disponible' : 'Coming soon') : proLoading ? (fr ? 'Redirection…' : 'Redirecting…') : (fr ? 'Passer en Pro' : 'Upgrade to Pro')}
                 </button>
               )}
               {tier.cta.type === 'contact' && (

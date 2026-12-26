@@ -12,11 +12,30 @@ async function safeFetch(path, options = {}) {
   if (!BASE) return null
   try {
     const res = await fetch(`${BASE}${path}`, { ...options, headers: await authHeaders(options.headers) })
-    if (!res.ok) return null
+    if (!res.ok) {
+      if (res.status === 429) await reportAiQuota(res, path)
+      return null
+    }
     return await res.json()
   } catch {
     return null
   }
+}
+
+// Quota d'appels IA atteint : l'application l'annonce (voir App.jsx) au lieu de laisser
+// l'écran retomber sans explication sur son contenu de secours. La traduction se lance toute
+// seule : elle ne l'annonce qu'une fois.
+export const AI_QUOTA_EVENT = 'velocity:ai-quota'
+let translationQuotaReported = false
+
+export async function reportAiQuota(res, path) {
+  const data = await res.json().catch(() => null)
+  if (data?.error !== 'ai_quota') return
+  if (path === '/translate') {
+    if (translationQuotaReported) return
+    translationQuotaReported = true
+  }
+  window.dispatchEvent(new CustomEvent(AI_QUOTA_EVENT, { detail: { scope: data.scope } }))
 }
 
 // teamId absent : plans personnels de userId. teamId fourni : plans partagés de cette
@@ -508,19 +527,40 @@ export function clearTeamPresence(teamId, userId) {
   return safeFetch(`/team-presence?teamId=${encodeURIComponent(teamId)}&userId=${encodeURIComponent(userId)}`, { method: 'DELETE' })
 }
 
-export function createCheckoutSession(userId, email, interval) {
-  return safeFetch('/checkout', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      userId,
-      email,
-      interval,
-      successUrl: `${window.location.origin}${window.location.pathname}?upgraded=1`,
-      cancelUrl: window.location.href
+// Compte et abonnement : l'appelant a besoin du code d'erreur pour l'expliquer.
+async function accountRequest(path, method = 'GET', body) {
+  if (!BASE) return { ok: false, data: { error: 'not_configured' } }
+  try {
+    const res = await fetch(`${BASE}${path}`, {
+      method,
+      headers: await authHeaders({ 'Content-Type': 'application/json' }),
+      ...(body ? { body: JSON.stringify(body) } : {})
     })
+    return { ok: res.ok, data: await res.json().catch(() => ({})) }
+  } catch {
+    return { ok: false, data: { error: 'network' } }
+  }
+}
+
+export function createCheckoutSession({ interval, lang, acceptTerms, immediateAccess }) {
+  return accountRequest('/checkout', 'POST', {
+    interval,
+    lang,
+    acceptTerms,
+    immediateAccess,
+    successUrl: `${window.location.origin}${window.location.pathname}?upgraded=1`,
+    cancelUrl: window.location.href
   })
 }
+
+export const fetchSubscription = () => accountRequest('/subscription')
+export const cancelSubscription = lang => accountRequest('/subscription/cancel', 'POST', { lang })
+export const resumeSubscription = () => accountRequest('/subscription/resume', 'POST', {})
+export const withdrawSubscription = lang => accountRequest('/subscription/withdraw', 'POST', { lang })
+export const openBillingPortal = () => accountRequest('/subscription/portal', 'POST', { returnUrl: window.location.href })
+export const sendContractRequest = request => accountRequest('/contract-requests', 'POST', request)
+export const fetchAccountExport = () => accountRequest('/account/export')
+export const deleteAccount = () => accountRequest('/account', 'DELETE')
 
 // Fin d'une connexion Notion/Jira/GitHub/Google Agenda (voir lib/oauthReturn.js).
 export function completeOAuth(ticket) {

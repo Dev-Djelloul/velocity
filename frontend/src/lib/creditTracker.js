@@ -36,11 +36,13 @@ export function canGenerate(userId) {
   return getUsedCredits(userId) < FREE_PLAN_LIMIT
 }
 
-export function consumeCredit(userId) {
+// countedByServer : le serveur décompte lui-même les plans qu'il génère ; on ne le prévient
+// que pour ceux produits par le générateur local.
+export function consumeCredit(userId, { countedByServer = false } = {}) {
   if (!userId || isPro(userId)) return
   const used = getUsedCredits(userId)
   localStorage.setItem(storageKey(userId), String(used + 1))
-  pushConsumeCredit(userId)
+  if (!countedByServer) pushConsumeCredit(userId)
 }
 
 export function remainingCredits(userId) {

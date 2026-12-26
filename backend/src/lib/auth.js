@@ -31,7 +31,7 @@ export function isPublicRoute(method, pathname) {
       /^\/shares\/[^/]+$/.test(pathname) || /^\/og\/[^/]+\.png$/.test(pathname) ||
       /^\/(notion|jira|github|google-calendar)\/callback$/.test(pathname)
   }
-  return method === 'POST' && ['/beta-feedback', '/webhooks/stripe', '/webhooks/clerk', '/admin/grant-pro'].includes(pathname)
+  return method === 'POST' && ['/beta-feedback', '/contract-requests', '/webhooks/stripe', '/webhooks/clerk', '/admin/grant-pro'].includes(pathname)
 }
 
 // Développement local avec connexion simulée (aucune clé Clerk côté site) : à activer dans
@@ -168,6 +168,20 @@ export async function requirePlan(env, auth, planId) {
   if (!planId || (await planAccess(env, auth, planId)) !== 'ok') throw new AuthError(403, 'forbidden')
 }
 
+// Une connexion de collaboration déjà ouverte a-t-elle toujours droit au plan ? (membre
+// retiré de l'équipe, plan déplacé ou supprimé, lien de partage expiré). Une panne passagère
+// ne coupe personne : la vérification sera retentée.
+export async function collabStillAllowed(env, session, planId, sharedPlanId) {
+  try {
+    if (session.mode === 'write') return (await planAccess(env, { userId: session.userId, dev: false }, planId)) === 'ok'
+    if (session.mode === 'read') return (await sharedPlanId(env, session.share)) === planId
+    return true
+  } catch (e) {
+    console.log(`[collab] access recheck error: ${e.message}`)
+    return true
+  }
+}
+
 // --- Retours OAuth (Notion, Jira, GitHub, Google Agenda) ---
 // L'état envoyé au fournisseur et le ticket rendu au site sont chiffrés (AES-GCM, clé dérivée
 // du secret Clerk) : ils ne peuvent être ni lus, ni fabriqués, ni modifiés côté navigateur.
@@ -212,6 +226,6 @@ export async function collabAccess(request, env, url, planId, sharedPlanId) {
   } else if (!share && isLocalDev(request, env)) {
     return { mode: 'dev', userId: null }
   }
-  if (share && (await sharedPlanId(env, share)) === planId) return { mode: 'read', userId: null }
+  if (share && (await sharedPlanId(env, share)) === planId) return { mode: 'read', userId: null, share }
   return null
 }

@@ -43,7 +43,7 @@ async function stripeRequest(env, path, params) {
 // interval: 'year' utilise le prix annuel (remise affichée côté UI) si configuré côté
 // Worker, sinon retombe sur le prix mensuel — évite de casser le paiement si le second
 // Price Stripe n'a pas encore été créé/configuré.
-export async function createCheckoutSession(env, { userId, email, successUrl, cancelUrl, interval }) {
+export async function createCheckoutSession(env, { userId, email, customerId, successUrl, cancelUrl, interval, lang, termsVersion }) {
   const priceId = interval === 'year' && env.STRIPE_PRICE_ID_YEARLY
     ? env.STRIPE_PRICE_ID_YEARLY
     : env.STRIPE_PRICE_ID
@@ -53,7 +53,10 @@ export async function createCheckoutSession(env, { userId, email, successUrl, ca
     success_url: successUrl,
     cancel_url: cancelUrl,
     client_reference_id: userId,
-    customer_email: email
+    // Un client déjà connu de Stripe est réutilisé (historique de factures au même endroit).
+    ...(customerId ? { customer: customerId } : { customer_email: email || undefined }),
+    locale: lang === 'en' ? 'en' : 'fr',
+    metadata: { lang: lang === 'en' ? 'en' : 'fr', termsVersion }
   })
 }
 

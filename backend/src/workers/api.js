@@ -1,5 +1,5 @@
 import * as db from '../lib/db'
-import { createCheckoutSession, verifyWebhookSignature } from '../lib/stripe'
+import { verifyWebhookSignature } from '../lib/stripe'
 import { verifyClerkWebhook, listUserOrganizationMemberships, listOrganizationMembers, deleteOrganization, TEAM_SPACE_LIMITS, getUserProfile } from '../lib/clerk'
 import { AuthError, authenticate, isPublicRoute, memberTeams, requireTeam, requireTeamAdmin, planAccess, requirePlan, seal, unseal } from '../lib/auth'
 import { generateTableWithAI } from '../lib/ai/tableClient'
@@ -20,6 +20,10 @@ import { generateDailyTip } from '../lib/ai/dailyTipClient'
 import { generateWeeklySummary } from '../lib/ai/weeklySummaryClient'
 import { translateTexts, TRANSLATE_LIMITS } from '../lib/ai/translateClient'
 import { recordUsage } from '../lib/ai/usageTracker'
+import { takeAiCall } from '../lib/quota'
+import { CORS_HEADERS } from './cors'
+import { handleAccountApi, closeAccount } from './accountApi'
+import { PRO_STATUSES, listLiveSubscriptions, recordContractRequest, sendContractEmail, orderConfirmationLines } from '../lib/billing'
 import { buildAuthorizeUrl, exchangeCode, createPlanPage, syncStoriesToNotion } from '../lib/notion/notionClient'
 import * as jira from '../lib/jira/jiraClient'
 import * as linear from '../lib/linear/linearClient'
@@ -96,12 +100,7 @@ function genTaskId() {
   return crypto.randomUUID().replace(/-/g, '').slice(0, 20)
 }
 
-export const CORS_HEADERS = {
-  'Content-Type': 'application/json',
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Methods': 'GET, POST, DELETE, OPTIONS',
-  'Access-Control-Allow-Headers': 'Content-Type, Authorization'
-}
+export { CORS_HEADERS }
 
 function json(data, status = 200) {
   return new Response(JSON.stringify(data), { status, headers: CORS_HEADERS })
@@ -140,10 +139,25 @@ const OAUTH_COMPLETERS = {
 // (remplace le localStorage côté client une fois connecté). Retourne `null` si
 // le chemin ne correspond à aucune de ces routes, pour laisser le fetch principal
 // retomber sur la génération de plan.
+// Routes qui déclenchent un appel IA : comptées par compte (voir lib/quota.js).
+const AI_ROUTES = new Set([
+  '/generate-table', '/generate-veille', '/generate-benchmarks', '/generate-editorial',
+  '/generate-advertising', '/generate-rgpd', '/copilot/chat', '/translate',
+  '/weekly-summary', '/agents/enqueue'
+])
+// Un corps démesuré ferait un appel IA démesuré (et coûteux).
+const AI_BODY_LIMIT = 2 * 1024 * 1024
+
 export async function handleApi(request, env, url) {
   try {
     const auth = isPublicRoute(request.method, url.pathname) ? null : await authenticate(request, env)
-    return await routeApi(request, env, url, auth)
+    if (auth && request.method === 'POST' && AI_ROUTES.has(url.pathname)) {
+      if ((await request.clone().arrayBuffer()).byteLength > AI_BODY_LIMIT) return json({ error: 'payload_too_large' }, 413)
+      const { isPro } = await db.getCredits(env, auth.userId)
+      const scope = await takeAiCall(env, auth.userId, isPro)
+      if (scope) return json({ error: 'ai_quota', scope }, 429)
+    }
+    return (await handleAccountApi(request, env, url, auth)) || await routeApi(request, env, url, auth)
   } catch (e) {
     if (e instanceof AuthError) return json({ error: e.code }, e.status)
     throw e
@@ -1139,20 +1153,6 @@ async function routeApi(request, env, url, auth) {
     return json({ ok: true })
   }
 
-  if (pathname === '/checkout' && method === 'POST') {
-    const { email, successUrl, cancelUrl, interval } = await request.json()
-    const userId = auth.userId
-    if (!successUrl || !cancelUrl) {
-      return json({ error: 'successUrl and cancelUrl required' }, 400)
-    }
-    try {
-      const session = await createCheckoutSession(env, { userId, email, successUrl, cancelUrl, interval })
-      return json({ url: session.url })
-    } catch (err) {
-      return json({ error: err.message }, 500)
-    }
-  }
-
   // Webhook Stripe : active/désactive le Pro selon l'abonnement. La signature est
   // vérifiée avant tout traitement pour ne faire confiance qu'aux events Stripe réels.
   if (pathname === '/webhooks/stripe' && method === 'POST') {
@@ -1167,7 +1167,28 @@ async function routeApi(request, env, url, auth) {
     if (event.type === 'checkout.session.completed') {
       const session = event.data.object
       const userId = session.client_reference_id
-      if (userId) await db.setPro(env, userId, true, session.customer)
+      if (userId) {
+        await db.setPro(env, userId, true, session.customer)
+        // Confirmation du contrat par email (art. L221-13). Un échec ne doit pas faire
+        // rejouer le webhook : l'accès est déjà ouvert.
+        try {
+          const [subscription] = await listLiveSubscriptions(env, session.customer)
+          const email = session.customer_details?.email || session.customer_email
+          const lang = session.metadata?.lang === 'en' ? 'en' : 'fr'
+          const sent = await sendContractEmail(env, email,
+            lang === 'en' ? 'Your VelocityLaunch Pro subscription' : 'Votre abonnement VelocityLaunch Pro',
+            orderConfirmationLines(env, lang, subscription))
+          await recordContractRequest(env, { userId, type: 'order_confirmation', email, details: { subscription: subscription?.id, termsVersion: session.metadata?.termsVersion, sent } })
+        } catch (e) { console.log(`[billing] confirmation error: ${e.message}`) }
+      }
+    }
+
+    // Changement d'état (impayé définitif, reprise…) : l'accès Pro suit l'abonnement.
+    if (event.type === 'customer.subscription.updated') {
+      const subscription = event.data.object
+      const userId = await db.findUserIdByStripeCustomer(env, subscription.customer)
+      if (userId && PRO_STATUSES.includes(subscription.status)) await db.setPro(env, userId, true, subscription.customer)
+      if (userId && ['canceled', 'unpaid', 'incomplete_expired'].includes(subscription.status)) await db.setPro(env, userId, false, subscription.customer)
     }
 
     if (event.type === 'customer.subscription.deleted') {
@@ -1208,6 +1229,10 @@ async function routeApi(request, env, url, auth) {
         console.error('clerk webhook: saveSignupAttribution failed', err)
       }
     }
+
+    // Compte supprimé depuis Clerk : on résilie et on efface ses données. En cas d'échec, la
+    // réponse en erreur fait réessayer Clerk.
+    if (event.type === 'user.deleted' && event.data.id) await closeAccount(env, event.data.id)
 
     if (event.type === 'organization.created') {
       const org = event.data

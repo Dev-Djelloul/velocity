@@ -1250,6 +1250,8 @@ export default function PlanViewer({ plan: initialPlan, justGenerated, onReset, 
         </InfoModal>
       )}
 
+      <p className="ai-notice">{lang === 'en' ? 'Content generated with AI and automated rules: check it before using it.' : 'Contenu généré avec l\'IA et des règles automatiques : à vérifier avant usage.'}</p>
+
       {!readOnly && <CopilotChat plan={plan} lang={lang} userId={userId} onApplyChanges={applyCopilotChanges} onHistoryChange={updateCopilotHistory} toggleSignal={novaToggle} />}
       </div>
     </div>

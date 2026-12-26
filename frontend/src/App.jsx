@@ -46,18 +46,21 @@ import { PREFERENCES_GRANTED_EVENT } from './lib/preferenceStorage'
 import { captureAttribution } from './lib/attribution'
 import { takeOAuthTicket } from './lib/oauthReturn'
 import { authHeaders } from './lib/apiAuth'
-import { completeOAuth } from './lib/serverStorage'
+import { completeOAuth, reportAiQuota, AI_QUOTA_EVENT } from './lib/serverStorage'
 import { useUser, useAuth, useTeam } from './lib/auth'
 import { canGenerate, consumeCredit, remainingCredits, isPro, syncCreditsFromServer } from './lib/creditTracker'
 import { TEAM_SPACE_LIMITS } from './lib/pricingTiers'
 import NotificationBell from './components/NotificationBell'
 import TeamPresenceAvatars from './components/TeamPresenceAvatars'
 import CookieConsentBanner from './components/CookieConsentBanner'
+import LegalDocumentPage from './components/LegalDocumentPage'
+import ContractPage from './components/ContractPage'
 import AppLoader from './components/AppLoader'
 import './styles/design-system.css'
 import './styles/accessibility.css'
 import './App.css'
 
+const DIRECT_PAGES = ['privacy', 'notices', 'salesTerms', 'cancelContract', 'withdrawContract']
 const AUTH_ONLY_PAGES = ['dashboard', 'questionnaire', 'result', 'account', 'team', 'space', 'gallery', 'settings', 'notifications', 'integrations']
 
 // Chaque page "logique" de l'app (currentPage) correspond à une vraie URL, indispensable
@@ -72,6 +75,10 @@ const PAGE_TO_PATH = {
   howItWorks: '/comment-ca-marche',
   features: '/fonctionnalités',
   privacy: '/confidentialite',
+  notices: '/mentions-legales',
+  salesTerms: '/cgv',
+  cancelContract: '/resilier',
+  withdrawContract: '/retractation',
   questionnaire: '/questionnaire',
   result: '/mon-plan',
   'plan-versions': '/mon-plan/versions',
@@ -93,6 +100,10 @@ const PATH_TO_PAGE = {
   '/fonctionnalites': 'features',
   '/confidentialite': 'privacy',
   '/confidentialité': 'privacy',
+  '/mentions-legales': 'notices',
+  '/cgv': 'salesTerms',
+  '/resilier': 'cancelContract',
+  '/retractation': 'withdrawContract',
   '/connexion': 'auth',
   '/inscription': 'auth',
   '/questionnaire': 'questionnaire',
@@ -438,7 +449,8 @@ export default function App() {
         handleLoadFromHistory(copy)
         setPendingDuplicatePlan(null)
       } else {
-        setCurrentPage(authIntent || 'dashboard')
+        // Un accès direct aux pages légales (lien reçu par email, par exemple) reste dessus.
+        setCurrentPage(page => authIntent || (DIRECT_PAGES.includes(page) ? page : 'dashboard'))
       }
       setAuthIntent(null)
       sessionStorage.removeItem('plp_auth_intent')
@@ -555,6 +567,16 @@ export default function App() {
           headers: await authHeaders({ 'Content-Type': 'application/json' }),
           body: JSON.stringify(payload)
         })
+        // Quota atteint : pas de générateur de secours, on l'annonce.
+        if (response.status === 402) {
+          syncCreditsFromServer(userId)
+          setShowLimitModal(true)
+          return
+        }
+        if (response.status === 429) {
+          await reportAiQuota(response, '/')
+          return
+        }
         if (!response.ok) throw new Error('backend error')
         generatedPlan = await response.json()
       } else {
@@ -562,7 +584,7 @@ export default function App() {
         generatedPlan = generatePlan(payload)
       }
       const savedPlan = savePlan(generatedPlan)
-      consumeCredit(userId)
+      consumeCredit(userId, { countedByServer: !!backendUrl })
       localStorage.removeItem('plp_form')
       setInitialFormData(null)
       setPlan(savedPlan)
@@ -589,6 +611,13 @@ export default function App() {
       setLoading(false)
     }
   }
+
+  const [aiQuota, setAiQuota] = useState(null)
+  useEffect(() => {
+    const onQuota = (e) => setAiQuota(e.detail?.scope || 'day')
+    window.addEventListener(AI_QUOTA_EVENT, onQuota)
+    return () => window.removeEventListener(AI_QUOTA_EVENT, onQuota)
+  }, [])
 
   const handleStartClick = () => {
     if (!isSignedIn) {
@@ -1221,6 +1250,20 @@ export default function App() {
         {currentPage === 'privacy' && (
           <PrivacyPage lang={lang} onBack={handleBackFromLegal} />
         )}
+        {(currentPage === 'notices' || currentPage === 'salesTerms') && (
+          <LegalDocumentPage lang={lang} document={currentPage === 'notices' ? 'notices' : 'sales'} onBack={handleBackFromLegal} />
+        )}
+        {(currentPage === 'cancelContract' || currentPage === 'withdrawContract') && (
+          <ContractPage
+            key={currentPage}
+            lang={lang}
+            type={currentPage === 'withdrawContract' ? 'withdraw' : 'cancel'}
+            isSignedIn={isSignedIn}
+            onSignIn={() => goToAuth('signin', currentPage)}
+            onBack={handleBackFromLegal}
+            onChanged={() => syncCreditsFromServer(userId).then(() => setDataVersion(v => v + 1))}
+          />
+        )}
         {currentPage === 'gallery' && isSignedIn && (
           <GalleryPage key={dataVersion} lang={lang} onOpenPlan={handleLoadFromHistory} />
         )}
@@ -1428,6 +1471,15 @@ export default function App() {
       {activeModal === 'privacy' && <PrivacyModal lang={lang} onClose={() => setActiveModal(null)} />}
       {activeModal === 'terms' && <TermsModal lang={lang} onClose={() => setActiveModal(null)} />}
       {activeModal === 'cookies' && <CookiesModal lang={lang} onClose={() => setActiveModal(null)} />}
+
+      {aiQuota && (
+        <InfoModal icon={<IconLock width={22} height={22} />} title={t(lang, 'errors.aiQuotaTitle')} onClose={() => setAiQuota(null)}>
+          <p className="limit-modal-body">{t(lang, aiQuota === 'month' ? 'errors.aiQuotaMonth' : 'errors.aiQuotaDay')}</p>
+          <div className="limit-modal-actions">
+            <button className="btn-primary" onClick={() => setAiQuota(null)}>OK</button>
+          </div>
+        </InfoModal>
+      )}
 
       {showLimitModal && (
         <InfoModal icon={<IconLock width={22} height={22} />} title={t(lang, 'account.limitModalTitle')} onClose={() => setShowLimitModal(false)}>

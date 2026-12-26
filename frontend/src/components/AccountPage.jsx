@@ -2,8 +2,10 @@ import { useEffect, useState, useRef } from 'react'
 import { t } from '../lib/i18n'
 import { useUser, useAuth, useTeam, isMockAuth, useOpenSecurity, useAuthProvider } from '../lib/auth'
 import { deletePlan, movePlanToTeam, fetchAllPlansAggregated, getAllPlans, toggleFavorite } from '../lib/planStorage'
-import { FREE_PLAN_LIMIT, getUsedCredits, isPro, remainingCredits } from '../lib/creditTracker'
-import { createCheckoutSession, isServerConfigured } from '../lib/serverStorage'
+import { FREE_PLAN_LIMIT, getUsedCredits, isPro, remainingCredits, syncCreditsFromServer } from '../lib/creditTracker'
+import { isServerConfigured } from '../lib/serverStorage'
+import CheckoutModal from './CheckoutModal'
+import SubscriptionSection from './SubscriptionSection'
 import { formatFullDateTime } from '../lib/dateFormat'
 import { getPersonalSpace } from '../lib/personalSpace'
 import { useBodyScrollLock } from '../hooks/useBodyScrollLock'
@@ -39,8 +41,7 @@ export default function AccountPage({ lang, onBack, onLoadPlan, onCreateTeam, pe
   const [showUpgrade, setShowUpgrade] = useState(false)
   const [showContact, setShowContact] = useState(false)
   const [showAvatarPicker, setShowAvatarPicker] = useState(false)
-  const [checkoutLoading, setCheckoutLoading] = useState(false)
-  const [checkoutError, setCheckoutError] = useState(false)
+  const [checkoutInterval, setCheckoutInterval] = useState(null)
   const [deletePlanTarget, setDeletePlanTarget] = useState(null)
   const [deletePlanFailed, setDeletePlanFailed] = useState(false)
   const [movePlanTarget, setMovePlanTarget] = useState(null)
@@ -110,16 +111,9 @@ export default function AccountPage({ lang, onBack, onLoadPlan, onCreateTeam, pe
     refreshPlans()
   }
 
-  const startCheckout = async (interval) => {
-    setCheckoutLoading(true)
-    setCheckoutError(false)
-    const result = await createCheckoutSession(userId, user?.primaryEmailAddress?.emailAddress, interval)
-    if (result?.url) {
-      window.location.href = result.url
-      return
-    }
-    setCheckoutLoading(false)
-    setCheckoutError(true)
+  const startCheckout = (interval) => {
+    setShowUpgrade(false)
+    setCheckoutInterval(interval)
   }
 
   const used = getUsedCredits(userId)
@@ -295,6 +289,8 @@ export default function AccountPage({ lang, onBack, onLoadPlan, onCreateTeam, pe
         )}
       </div>
 
+      <SubscriptionSection lang={lang} onChanged={() => syncCreditsFromServer(userId).then(refreshPlans)} />
+
       <ExportBrandingSection lang={lang} userId={userId} isPro={pro} onRequestUpgrade={() => setShowUpgrade(true)} />
 
       <PrivacySection lang={lang} userId={userId} />
@@ -317,18 +313,20 @@ export default function AccountPage({ lang, onBack, onLoadPlan, onCreateTeam, pe
             <p className="pricing-modal-v2-subtitle">{t(lang, 'account.upgradeBody')}</p>
 
             {!isServerConfigured && <p className="upgrade-note pricing-modal-v2-note">{t(lang, 'account.upgradeNote')}</p>}
-            {checkoutError && <p className="upgrade-note pricing-modal-v2-note">{t(lang, 'account.upgradeError')}</p>}
 
             <PricingCards
               lang={lang}
               currentTierId={pro ? 'pro' : 'free'}
-              proLoading={checkoutLoading || !isServerConfigured}
+              proLoading={false}
+              proUnavailable={!isServerConfigured}
               onSelectPro={startCheckout}
               onSelectEnterprise={() => { setShowUpgrade(false); setShowContact(true) }}
             />
           </div>
         </div>
       )}
+
+      {checkoutInterval && <CheckoutModal lang={lang} interval={checkoutInterval} onClose={() => setCheckoutInterval(null)} />}
 
       {showContact && <ContactModal lang={lang} onClose={() => setShowContact(false)} />}
 

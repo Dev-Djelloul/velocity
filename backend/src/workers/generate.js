@@ -6,6 +6,8 @@ import { BUDGET } from '../lib/generator/budgetTiers'
 import { generatePersona, classifyProduct, classificationLabel } from '../lib/engine'
 import { generatePlanWithAI } from '../lib/ai/client'
 import { recordUsage } from '../lib/ai/usageTracker'
+import { takeAiCall, takeFreePlan } from '../lib/quota'
+import { sendRenewalNotices } from '../lib/billing'
 import { AGENT_RUNNERS } from '../lib/ai/agentClient'
 import { generateVeilleWithAI } from '../lib/ai/veilleClient'
 import * as db from '../lib/db'
@@ -264,6 +266,7 @@ export default {
       await sendWeeklyDigests(env)
       return
     }
+    await sendRenewalNotices(env).catch(e => console.log(`[billing] renewal notices error: ${e.message}`))
     await sendInactivityReminders(env)
   },
 
@@ -309,6 +312,7 @@ export default {
       const forwarded = new Request(roomUrl, request)
       forwarded.headers.set('x-collab-user', access.userId || '')
       forwarded.headers.set('x-collab-mode', access.mode)
+      forwarded.headers.set('x-collab-share', access.share || '')
       if (forwarded.headers.has('Sec-WebSocket-Protocol')) forwarded.headers.set('Sec-WebSocket-Protocol', 'velocity')
       return env.PLAN_COLLAB.get(id).fetch(forwarded)
     }
@@ -326,10 +330,18 @@ export default {
     }
 
     try {
-      // La génération appelle l'IA (payante) : réservée aux personnes connectées.
-      await authenticate(request, env)
+      // La génération appelle l'IA (payante) : réservée aux personnes connectées, dans la
+      // limite de leur offre.
+      const auth = await authenticate(request, env)
       const data = await request.json()
       const lang = data.language || 'fr'
+
+      const { isPro } = await db.getCredits(env, auth.userId)
+      const scope = await takeAiCall(env, auth.userId, isPro)
+      if (scope) return new Response(JSON.stringify({ error: 'ai_quota', scope }), { status: 429, headers: CORS_HEADERS })
+      if (!isPro && !(await takeFreePlan(env, auth.userId))) {
+        return new Response(JSON.stringify({ error: 'plan_quota' }), { status: 402, headers: CORS_HEADERS })
+      }
 
       // L'IA est le chemin par défaut ; le moteur à règles est le filet de sécurité
       // (clé API absente, erreur réseau, timeout, sortie invalide).
