@@ -21,8 +21,6 @@ import { fetchDailyTip } from '../lib/serverStorage'
 import { computePortfolioHealth, computePlanHealth, computeGaugeSegments, classifyWeather } from '../lib/portfolioHealth'
 import { computeActivityStreaks, streakTier } from '../lib/activityStreak'
 import { recordAndGetTrend } from '../lib/portfolioHealthHistory'
-import dashboardBackground from '../../assets/img/dashboard-home-bg.webp'
-import dashboardBackgroundMobile from '../../assets/img/dashboard-home-bg-mobile.webp'
 import galleryCover from '../../assets/img/hiw-gallery-presentation.webp'
 import createTeamImage from '../../assets/img/hiw-hero-tablets-purple.webp'
 import '../styles/TeamPresenceAvatars.css'
@@ -367,14 +365,6 @@ export default function DashboardHome({ lang, onOpenSpace, onCreatePlan, onOpenA
           </span>
         </div>
       </div>
-      <div
-        className="dashboard-home-bg"
-        style={{
-          '--dashboard-bg-desktop': `url(${dashboardBackground})`,
-          '--dashboard-bg-mobile': `url(${dashboardBackgroundMobile})`
-        }}
-        aria-hidden="true"
-      />
       <div className="dashboard-home">
       {/* "Bonjour X" en tout premier, avant les widgets — demandé explicitement. Un seul
           message continu (nom + aperçu du jour + rappel du plan + encouragement) plutôt

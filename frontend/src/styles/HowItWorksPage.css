@@ -391,43 +391,26 @@
 
 /* Final CTA */
 .hiw-final-cta {
-  position: relative;
   max-width: 100%;
   margin: 0;
   padding: 8rem 2rem;
   text-align: center;
   background-color: var(--color-bg-primary);
-  background-size: cover;
-  background-position: center 20%;
-  background-repeat: no-repeat;
-  overflow: hidden;
-}
-
-.hiw-final-cta::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(180deg, rgba(3, 6, 15, 0.55) 0%, rgba(3, 6, 15, 0.8) 100%);
 }
 
 .hiw-final-cta-content {
-  position: relative;
-  z-index: 1;
   max-width: 1000px;
   margin: 0 auto;
 }
 
-/* Le voile sombre (::before) est fixe quel que soit le thème — le texte doit donc rester
-   clair en toute circonstance plutôt que suivre var(--color-text-primary)/secondary, qui
-   devient sombre en thème clair et se fond dans le fond assombri. */
 .hiw-final-cta-content h2 {
   font-size: clamp(2rem, 5vw, 3rem);
-  color: #fff;
+  color: var(--color-text-primary);
   margin-bottom: 1rem;
 }
 
 .hiw-final-cta-content p {
-  color: rgba(255, 255, 255, 0.82);
+  color: var(--color-text-secondary);
   font-size: var(--font-size-lg);
   margin-bottom: 2rem;
   max-width: 560px;
@@ -437,10 +420,6 @@
 
 .hiw-final-cta .btn-cta-primary {
   margin: 0 auto;
-}
-
-.hiw-final-cta .hiw-cta-note {
-  color: rgba(255, 255, 255, 0.78);
 }
 
 @media (max-width: 900px) {

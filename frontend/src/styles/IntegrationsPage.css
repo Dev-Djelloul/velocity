@@ -3,46 +3,7 @@
   display: flow-root;
 }
 
-/* Même procédé que Mon Espace (SpacePage.css) : fond flouté plein viewport, fixed pour
-   couvrir toute la page pendant le défilement, z-index positif + contenu dans un wrapper
-   avec z-index supérieur (un z-index négatif combiné à position:fixed casse le rendu sur
-   certains moteurs — déjà vérifié et corrigé une fois sur Mon Espace). */
-.integrations-page-bg {
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  background-size: cover;
-  background-position: center;
-  filter: brightness(0.85) saturate(1.05);
-}
-
-/* Voile sombre en haut : sur cette photo claire, le lien retour et le titre posés à même
-   le fond étaient illisibles, dans les deux thèmes. */
-.integrations-page-bg::after {
-  content: '';
-  position: absolute;
-  inset: 0 0 auto 0;
-  height: 240px;
-  background: linear-gradient(180deg, rgba(10, 12, 18, 0.75), rgba(10, 12, 18, 0));
-}
-
 .integrations-page-inner {
   position: relative;
   z-index: 1;
-}
-
-.integrations-page-inner .account-back-btn,
-.integrations-page-inner .settings-page-title {
-  color: #fff;
-}
-
-/* Moins translucide que le verre dépoli par défaut des pages Mon compte (.account-page
-   .card, voir AccountPage.css) — demandé explicitement pour cette page seulement, pas
-   touché ailleurs (Paramètres/Notifications partagent la même règle de base). */
-.integrations-page-inner .card {
-  background: rgba(15, 20, 28, 0.72);
-}
-
-[data-theme="light"] .integrations-page-inner .card {
-  background: rgba(120, 120, 135, 0.38);
 }

@@ -5,7 +5,6 @@ import { resolveBudgetAmount } from '../lib/budgetTiers'
 import { IconArrowLeft, IconCoin, IconTrendingUp, IconTarget, IconAlertTriangle } from './Icons'
 import { getExportBranding } from '../lib/exportBranding'
 import { exportFinancialReportPdf, exportFinancialReportDocx, exportFinancialReportHtml } from '../lib/financialReportExport'
-import financialReportBackground from '../../assets/img/financial-plan-velocity.webp'
 import '../styles/TeamPage.css'
 import '../styles/PlanVersionsPage.css'
 import '../styles/FinancialsCard.css'
@@ -94,7 +93,6 @@ export default function PlanFinancialReportPage({ plan, lang, userId, onBack }) 
 
   return (
     <div className="plan-financial-report-page-outer">
-      <div className="plan-financial-report-page-bg" style={{ backgroundImage: `url(${financialReportBackground})` }} aria-hidden="true" />
       <div className="plan-financial-report-page-inner">
         <div className="plan-financial-report-page">
           <div className="plan-versions-header">

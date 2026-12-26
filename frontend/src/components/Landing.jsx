@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { IconClipboard, IconTarget, IconBarChart, IconTrendingUp, IconSparkle, IconDownload } from './Icons'
 import { t } from '../lib/i18n'
 import { tLanding } from '../lib/landingI18n'
-import { useImageOptimization, useScrollReveal, useAiImages } from '../hooks/useImageOptimization'
+import { useScrollReveal, useAiImages } from '../hooks/useImageOptimization'
 import roadmapFr from '../../assets/img/preview-roadmap-fr.webp'
 import roadmapEn from '../../assets/img/preview-roadmap-en.webp'
 import ganttFr from '../../assets/img/preview-gantt-fr.webp'
@@ -23,7 +23,6 @@ export default function Landing({ lang, onStartClick, onOpenDemo, onDiscoverClic
   const previewTabs = tLanding(lang, 'preview.tabs')
   const [previewSrc, previewHeight] = PREVIEWS[lang === 'en' ? 'en' : 'fr'][previewTab]
   const images = useAiImages()
-  const heroImage = useImageOptimization(images.heroIsometric)
   const { ref: statsRef, isVisible: statsVisible } = useScrollReveal()
 
   const features = [
@@ -68,18 +67,8 @@ export default function Landing({ lang, onStartClick, onOpenDemo, onDiscoverClic
 
   return (
     <div className="landing">
-      {/* Hero Section - Amélioré avec Image IA */}
+      {/* Hero */}
       <section className="hero hero-enhanced">
-        <div className="hero-background">
-          <div className="hero-gradient-overlay" />
-          <img
-            src={images.heroIsometric}
-            alt="VelocityLaunch Hero"
-            className={`hero-image ${heroImage.imageClass}`}
-            loading="eager"
-          />
-        </div>
-
         <div className="hero-content hero-content-enhanced">
           <div className="hero-badge hero-badge-animated">
             <span className="hero-badge-dot" />
@@ -354,10 +343,7 @@ export default function Landing({ lang, onStartClick, onOpenDemo, onDiscoverClic
       </section>
 
       {/* Final CTA */}
-      <section
-        className="final-cta"
-        style={{ backgroundImage: `url(${images.obsidianAtmosphere})` }}
-      >
+      <section className="final-cta">
         <div className="final-cta-content">
           <h2>{tLanding(lang, 'finalCta.title')}</h2>
           <p>{tLanding(lang, 'finalCta.subtitle')}</p>

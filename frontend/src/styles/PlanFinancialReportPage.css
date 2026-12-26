@@ -1,21 +1,6 @@
-/* Même recette que PlanVersionsPage.css : fond image plein viewport derrière un contenu
-   translucide en verre dépoli. */
 .plan-financial-report-page-outer {
   position: relative;
   display: flow-root;
-}
-
-.plan-financial-report-page-bg {
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  background-size: cover;
-  background-position: center;
-  filter: brightness(0.3) saturate(1.05);
-}
-
-[data-theme="light"] .plan-financial-report-page-bg {
-  filter: brightness(0.9) saturate(1.05);
 }
 
 .plan-financial-report-page-inner {
@@ -30,15 +15,6 @@
   display: flex;
   flex-direction: column;
   gap: 1.5rem;
-}
-
-.plan-financial-report-page-inner .team-back-btn {
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
-}
-
-[data-theme="light"] .plan-financial-report-page-inner .team-back-btn {
-  color: rgba(255, 255, 255, 0.85);
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
 }
 
 .fin-report-export-actions {

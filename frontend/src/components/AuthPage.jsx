@@ -6,7 +6,6 @@ import { getAttribution } from '../lib/attribution'
 import Wordmark from './Wordmark'
 import { IconArrowLeft } from './Icons'
 import ForgotPasswordFlow from './ForgotPasswordFlow'
-import authVisual from '../../assets/img/hiw-step1-brainstorm.webp'
 import '../styles/AuthPage.css'
 
 // Thème Clerk aligné sur le design system du site (fond transparent, accents violets) —
@@ -139,11 +138,6 @@ export default function AuthPage({ mode, onSwitchMode, onBack, lang, theme, onOp
         </div>
       </div>
 
-      <div className="auth-page-visual">
-        <img src={authVisual} alt="" className="auth-page-visual-bg" aria-hidden="true" />
-        <img src={authVisual} alt="" className="auth-page-visual-img" />
-        <div className="auth-page-visual-scrim" />
-      </div>
     </div>
   )
 }

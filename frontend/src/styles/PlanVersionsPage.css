@@ -1,33 +1,9 @@
-/* Même procédé que Mon compte/Mon Espace/Notifications/Intégrations : fond image plein
-   viewport derrière un contenu translucide en verre dépoli (glassmorphism), plutôt qu'un
-   fond de page uni — voir AccountPage.css pour la recette d'origine, reprise ici. */
 .plan-versions-page-outer {
   position: relative;
   display: flow-root;
 }
 
-.plan-versions-page-bg {
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  background-size: cover;
-  background-position: center;
-  filter: brightness(0.85) saturate(1.05);
-}
-
-[data-theme="light"] .plan-versions-page-bg {
-  filter: brightness(0.98) saturate(1.05);
-}
-
 /* Voile sombre en haut : la photo est claire derrière le bouton retour et le titre. */
-.plan-versions-page-bg::after {
-  content: '';
-  position: absolute;
-  inset: 0 0 auto 0;
-  height: 280px;
-  background: linear-gradient(180deg, rgba(10, 12, 18, 0.75), rgba(10, 12, 18, 0));
-}
-
 .plan-versions-page-inner {
   position: relative;
   z-index: 1;
@@ -40,24 +16,6 @@
   display: flex;
   flex-direction: column;
   gap: 1.5rem;
-}
-
-/* Bouton retour et titre posés à même le fond image (voir .plan-versions-page-bg) : une
-   ombre portée légère garde le contraste en mode sombre (texte déjà clair par défaut) ; en
-   mode clair, la couleur par défaut (pensée pour un fond clair uni) doit être forcée en
-   blanc, comme un titre de hero classique sur photo. */
-.plan-versions-page-inner .team-back-btn {
-  color: #fff;
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
-}
-
-[data-theme="light"] .plan-versions-page-inner .team-back-btn {
-  color: rgba(255, 255, 255, 0.85);
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
-}
-
-[data-theme="light"] .plan-versions-page-inner .team-back-btn:hover {
-  color: #fff;
 }
 
 .plan-versions-header {
@@ -74,93 +32,24 @@
 
 .plan-versions-title svg {
   flex-shrink: 0;
-  /* Blanc, comme le titre à côté (voir .plan-versions-title h1 plus bas) : posée sur la
-     photo de fond, l'ancienne couleur violette (pensée pour un fond de carte uni) se
-     fondait dedans, quasi invisible (retour utilisateur, capture). Le fond du cercle passe
-     en blanc translucide pour rester visible aussi bien en thème clair qu'en thème sombre. */
-  color: #fff;
-  background: rgba(255, 255, 255, 0.18);
+  color: var(--color-accent);
+  background: rgba(145, 132, 217, 0.16);
   border-radius: 50%;
   padding: 0.6rem;
   width: 44px;
   height: 44px;
   box-sizing: border-box;
-  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.35));
 }
 
 .plan-versions-title h1 {
   font-size: var(--font-size-xl);
-  color: #fff;
+  color: var(--color-text-primary);
   margin-bottom: 0.15rem;
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
 }
 
 .plan-versions-title p {
   font-size: var(--font-size-sm);
-  color: rgba(255, 255, 255, 0.9);
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
-}
-
-[data-theme="light"] .plan-versions-title h1 {
-  color: #fff;
-  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.55);
-}
-
-[data-theme="light"] .plan-versions-title p {
-  color: rgba(255, 255, 255, 0.85);
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
-}
-
-/* Verre dépoli pour les cartes (sélecteur avant/après + chaque section de diff) — même
-   réglages que .account-page .card. */
-.plan-versions-page-inner .card {
-  background: rgba(15, 20, 28, 0.45);
-  border-color: rgba(255, 255, 255, 0.12);
-}
-
-[data-theme="light"] .plan-versions-page-inner .card {
-  background: rgba(120, 120, 135, 0.16);
-  border-color: rgba(255, 255, 255, 0.35);
-}
-
-@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
-  .plan-versions-page-inner .card {
-    backdrop-filter: blur(20px) saturate(1.3);
-    -webkit-backdrop-filter: blur(20px) saturate(1.3);
-  }
-}
-
-/* Texte posé directement sur le verre translucide : ombre portée en mode sombre (texte déjà
-   clair), blanc forcé + ombre plus marquée en mode clair (texte sombre par défaut illisible
-   sur la photo) — même logique que le titre de page ci-dessus. */
-.plan-versions-page-inner .card h3,
-.plan-versions-page-inner .card label span,
-.plan-versions-page-inner .plan-versions-empty,
-.plan-versions-page-inner .plan-versions-no-change,
-.plan-versions-page-inner .plan-versions-change-list li,
-.plan-versions-page-inner .plan-versions-value-change,
-.plan-versions-page-inner .plan-versions-value-arrow,
-.plan-versions-page-inner .plan-versions-arrow {
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
-}
-
-.plan-versions-page-inner .card h3 svg {
-  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.3));
-}
-
-[data-theme="light"] .plan-versions-page-inner .card h3,
-[data-theme="light"] .plan-versions-page-inner .card label span,
-[data-theme="light"] .plan-versions-page-inner .plan-versions-empty,
-[data-theme="light"] .plan-versions-page-inner .plan-versions-no-change,
-[data-theme="light"] .plan-versions-page-inner .plan-versions-change-list li,
-[data-theme="light"] .plan-versions-page-inner .plan-versions-value-arrow,
-[data-theme="light"] .plan-versions-page-inner .plan-versions-arrow {
-  color: #fff;
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
-}
-
-[data-theme="light"] .plan-versions-page-inner .card h3 svg {
-  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.35));
+  color: var(--color-text-secondary);
 }
 
 .plan-versions-empty {
@@ -243,12 +132,10 @@
 .plan-versions-value-change .is-old {
   color: var(--color-text-muted);
   text-decoration: line-through;
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
 }
 
 .plan-versions-value-change .is-new {
   color: var(--color-accent);
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
 }
 
 .plan-versions-value-arrow {
@@ -274,13 +161,11 @@
 
 .plan-versions-change-list li.is-added {
   color: #4ade80;
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
 }
 
 .plan-versions-change-list li.is-removed {
   color: #f87171;
   text-decoration: line-through;
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
 }
 
 .plan-versions-summary-compare {

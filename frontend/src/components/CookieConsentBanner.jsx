@@ -5,7 +5,6 @@ import Wordmark from './Wordmark'
 import { applyConsent } from '../lib/consentScripts'
 import { CONSENT_STORAGE_KEY, readCookieConsent } from '../lib/cookieConsent'
 import { PREFERENCE_STORAGE_KEYS, PREFERENCES_GRANTED_EVENT } from '../lib/preferenceStorage'
-import cookieBannerImage from '../../assets/img/hiw-step3-export.webp'
 import '../styles/CookieConsentBanner.css'
 
 const readSavedPrefs = readCookieConsent
@@ -168,7 +167,6 @@ export default function CookieConsentBanner({ lang, onOpenPolicy }) {
           )}
 
           <div className="cookie-consent-panel">
-            <img className="cookie-consent-photo" src={cookieBannerImage} alt="" aria-hidden="true" />
 
             <div className="cookie-consent-content">
               <div className="cookie-consent-intro">

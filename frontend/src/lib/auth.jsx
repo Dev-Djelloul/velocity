@@ -26,7 +26,7 @@ export const isMockAuth = !CLERK_KEY
 
 const MOCK_PROVIDERS = [
   { key: 'google', label: 'Google', color: '#EA4335' },
-  { key: 'github', label: 'GitHub', color: '#F5F5F5' },
+  { key: 'github', label: 'GitHub', color: '#8b949e' },
   { key: 'twitter', label: 'X / Twitter', color: '#1DA1F2' }
 ]
 

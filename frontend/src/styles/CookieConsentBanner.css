@@ -47,15 +47,13 @@
    appliqué partout ailleurs dans l'app cette session (dashboard, espace, mon compte...). */
 @supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
   .cookie-consent-wrap {
-    background: rgba(20, 23, 31, 0.72);
+    background: rgba(20, 23, 31, 0.94);
     backdrop-filter: blur(20px) saturate(1.4);
     -webkit-backdrop-filter: blur(20px) saturate(1.4);
   }
 }
 
-/* Liseré dégradé sur tout le pourtour de la carte entière (et non plus par section) —
-   repris en ::after (et non ::before, qui sert de voile de lisibilité sur la photo) pour
-   rester au-dessus d'elle. */
+/* Liseré dégradé sur tout le pourtour de la carte entière (et non par section). */
 .cookie-consent-wrap::after {
   content: '';
   position: absolute;
@@ -76,20 +74,6 @@
   align-items: stretch;
   width: 100%;
   min-height: 108px;
-}
-
-/* Photo en bandeau plein bord (pas une vignette isolée) — occupe ~13% de la largeur du
-   panneau et toute sa hauteur, comme demandé. Réutilise un visuel déjà présent ailleurs
-   dans l'app (étape "Exportez" de la page Comment ça marche) plutôt qu'une image dédiée
-   aux cookies. Un voile dégradé (::after sur .cookie-consent-photo-wrap) assombrit son
-   bord droit pour fondre proprement dans le panneau plutôt qu'une coupe nette. */
-.cookie-consent-photo {
-  position: relative;
-  flex: 0 0 30%;
-  min-width: 120px;
-  align-self: stretch;
-  object-fit: cover;
-  z-index: 0;
 }
 
 .cookie-consent-content {
@@ -462,10 +446,6 @@
 @media (max-width: 900px) {
   .cookie-consent-panel {
     flex-wrap: wrap;
-  }
-
-  .cookie-consent-photo {
-    display: none;
   }
 
   .cookie-consent-content {

@@ -13,7 +13,7 @@ import '../styles/IntegrationsPanel.css'
 const INTEGRATIONS_META = {
   notion: { icon: '/assets/icons/icons8-notion-32.png', brand: 'notion' },
   jira: { icon: '/assets/icons/icons8-jira-32.png', brand: 'jira' },
-  linear: { icon: '/assets/icons/linear-dark.png', brand: 'linear' },
+  linear: { icon: '/assets/icons/linear.png', brand: 'linear' },
   gcal: { icon: '/assets/icons/icons8-google-calendar-64.png', brand: 'gcal' }
 }
 
@@ -30,12 +30,12 @@ function StatusBadge({ connected, brand, lang }) {
 // nom, badge, détail optionnel, bouton déconnecter). Le détail (workspace/projet/équipe/
 // calendrier) ne s'affiche que s'il existe vraiment : avant, un détail vide retombait sur
 // "Connecté" tout court, dupliquant l'info déjà donnée par le badge juste au-dessus.
-function IntegrationRow({ name, meta, status, detail, onDisconnect, lang, iconClassName = '' }) {
+function IntegrationRow({ name, meta, status, detail, onDisconnect, lang }) {
   const connected = !!status?.connected
   return (
     <div className="integration-row">
       <div className="integration-info">
-        <img src={meta.icon} alt="" className={`integration-icon ${iconClassName}`} />
+        <img src={meta.icon} alt="" className={`integration-icon integration-icon-${meta.brand}`} />
         <div>
           <p className="settings-row-label">{name}</p>
           <StatusBadge connected={connected} brand={meta.brand} lang={lang} />
@@ -114,7 +114,6 @@ export default function IntegrationsPanel({ lang, userId }) {
           detail={linear?.team?.name}
           onDisconnect={disconnectLinear}
           lang={lang}
-          iconClassName="integration-icon-linear"
         />
         <IntegrationRow
           name="Google Calendar"

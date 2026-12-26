@@ -23,12 +23,6 @@ export const translations = {
       coverPexelsAttribution: 'Photos via',
       coverLinkSubmit: 'Utiliser ce lien',
       coverRemove: 'Supprimer la couverture',
-      pageBgTitle: 'Fond de page du plan',
-      pageBgAdd: 'Choisir un fond de page',
-      pageBgChange: 'Changer le fond de page',
-      pageBgRemove: 'Supprimer le fond de page',
-      pageBgBlurOn: 'Flou activé',
-      pageBgBlurOff: 'Flou désactivé',
       readOnlyBanner: "Vous consultez ce plan en lecture seule — vous ne pouvez pas modifier le travail de quelqu'un d'autre.",
       readOnlyDuplicate: 'Dupliquer pour le modifier',
       unsavedChangesTitle: 'Changements non enregistrés',
@@ -898,6 +892,16 @@ export const translations = {
         entries: [
           {
             date: '26 décembre 2026',
+            title: 'Interface plus sobre : clair ou sombre, sans photos de fond',
+            items: [
+              'Les photos et illustrations de fond sont retirées des écrans de l\'application, de la connexion, de la bannière cookies et de la page d\'accueil',
+              'L\'option « fond de page » d\'un plan est supprimée ; les couvertures que vous choisissez restent',
+              'Textes, cartes et pastilles de statut retrouvent des couleurs lisibles en thème clair',
+              'Intégrations : les quatre logos ont la même tuile et la même taille'
+            ]
+          },
+          {
+            date: '26 décembre 2026',
             title: 'Abonnement : commande claire, résiliation et rétractation en ligne',
             items: [
               'Avant le paiement, un récapitulatif, l\'acceptation des conditions de vente et un bouton « Commander avec obligation de paiement » ; une confirmation est envoyée par email',
@@ -1581,6 +1585,7 @@ export const translations = {
           {
             label: 'Compte & accès',
             items: [
+              'Interface en thème clair ou sombre, sans photos de fond',
               'Tarification à 3 offres (Gratuit / Pro / Entreprise), abonnement Stripe',
               'Résiliation et rétractation en ligne, factures, export et suppression du compte depuis « Mon compte »',
               'Accès protégé : vos plans ne sont accessibles qu\'à vous, à votre équipe et, en lecture seule, aux personnes à qui vous envoyez un lien de partage',
@@ -1598,6 +1603,7 @@ export const translations = {
           {
             label: 'Disponible',
             items: [
+              'Interface en thème clair ou sombre, sans photos de fond',
               'Questionnaire guidé multi-phases avec import de document (PDF, Word, Excel, PowerPoint, photo/scan) comme contexte IA, avec OCR automatique sur les pages scannées',
               'Génération IA avec filet de sécurité (moteur à règles local si l\'IA échoue)',
               'Copilote IA conversationnel (Nova) pour éditer le plan en langage naturel, avec historique multi-conversations (recherche, groupé par récence)',
@@ -1924,7 +1930,6 @@ export const translations = {
       // demandé textuellement ainsi plutôt qu'en plusieurs phrases séparées.
       greetingCombined: (name, planLabel) => `Bonjour ${name}, voici un aperçu du jour.\nTu es sur le plan ${planLabel}, alors n'hésite pas à travailler et à créer la start-up de tes rêves ! 🚀`,
       // Découpées en deux pour pouvoir mettre le prénom seul en dégradé (voir DashboardHome.jsx) —
-      // "Bonjour" reste en blanc/ombré comme le reste du texte, posé directement sur la photo de fond.
       greetingPrefix: 'Bonjour',
       greetingCombinedRest: (planLabel) => `, voici un aperçu du jour.\nTu es sur le plan ${planLabel}, alors n'hésite pas à travailler et à créer la start-up de tes rêves ! 🚀`,
       greetingCombinedGeneric: (planLabel) => `Bonjour, voici un aperçu du jour.\nTu es sur le plan ${planLabel}, alors n'hésite pas à travailler et à créer la start-up de tes rêves ! 🚀`,
@@ -2275,12 +2280,6 @@ export const translations = {
       coverPexelsAttribution: 'Photos via',
       coverLinkSubmit: 'Use this link',
       coverRemove: 'Remove cover',
-      pageBgTitle: 'Plan page background',
-      pageBgAdd: 'Choose a page background',
-      pageBgChange: 'Change page background',
-      pageBgRemove: 'Remove page background',
-      pageBgBlurOn: 'Blur on',
-      pageBgBlurOff: 'Blur off',
       readOnlyBanner: "You're viewing this plan in read-only mode — you can't edit someone else's work.",
       readOnlyDuplicate: 'Duplicate to edit',
       unsavedChangesTitle: 'Unsaved changes',
@@ -3142,6 +3141,16 @@ export const translations = {
         entries: [
           {
             date: 'December 26, 2026',
+            title: 'A cleaner interface: light or dark, no background photos',
+            items: [
+              'Background photos and illustrations are removed from the app screens, sign-in, the cookie banner and the home page',
+              'The "page background" option of a plan is gone; the covers you choose stay',
+              'Text, cards and status badges are readable again in the light theme',
+              'Integrations: the four logos share the same tile and size'
+            ]
+          },
+          {
+            date: 'December 26, 2026',
             title: 'Subscription: clear ordering, online cancellation and withdrawal',
             items: [
               'Before payment, a summary, acceptance of the terms of sale and an "Order with obligation to pay" button; a confirmation is sent by email',
@@ -3825,6 +3834,7 @@ export const translations = {
           {
             label: 'Account & access',
             items: [
+              'Light or dark interface, without background photos',
               '3-tier pricing (Free / Pro / Enterprise), Stripe subscription',
               'Online cancellation and withdrawal, invoices, data export and account deletion from "My account"',
               'Protected access: your plans can only be reached by you, your team and, read-only, the people you send a share link to',
@@ -3842,6 +3852,7 @@ export const translations = {
           {
             label: 'Available',
             items: [
+              'Light or dark interface, without background photos',
               'Guided multi-phase questionnaire with document import (PDF, Word, Excel, PowerPoint, photo/scan) as AI context, with automatic OCR on scanned pages',
               'AI generation with a safety net (local rules engine if the AI call fails)',
               'Conversational AI copilot (Nova) to edit the plan in natural language, with multi-conversation history (search, grouped by recency)',

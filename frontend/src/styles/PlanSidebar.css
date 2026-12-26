@@ -8,18 +8,6 @@
   display: flow-root;
 }
 
-.plan-page-bg {
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  background-size: cover;
-  background-position: center;
-}
-
-.plan-page-bg.page-bg-blur {
-  filter: blur(2px) brightness(0.55) saturate(1.1);
-}
-
 /* position:relative (sans z-index explicite) suffit à faire peindre .plan-viewer-layout
    au-dessus de .plan-page-bg (positionné, z-index:0) : un élément positionné en z-index:auto
    peint après (au-dessus) tout sibling positionné en z-index:0/auto qui le précède dans le
