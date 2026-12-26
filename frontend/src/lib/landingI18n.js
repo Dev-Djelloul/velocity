@@ -23,30 +23,37 @@ export const landingTranslations = {
       subtitle: 'Roadmap, sprints et pilotage exécutif se rejoignent dans une seule vue cohérente.'
     },
     positioning: {
-      title: 'Trois catégories d\'outils. Une seule vous couvre entièrement.',
-      subtitle: 'Chaque catégorie d\'outils ne couvre qu\'un tiers du travail réel de lancement — VelocityLaunch est le seul à réunir les trois dans un plan unique généré par IA.',
+      title: 'Où se situe VelocityLaunch ?',
+      subtitle: 'De bons outils existent pour chaque besoin. VelocityLaunch vise un cas précis : obtenir, à partir d’un seul questionnaire, un plan qui relie exécution, marketing et finances.',
       categories: [
         {
-          label: 'Générateurs de business plan',
-          examples: 'LivePlan, Upmetrics, Bizplan',
-          covers: 'Prévisionnel financier, pitch deck investisseur',
-          missing: 'Aucune roadmap agile, aucun sprint, aucun suivi d\'exécution'
+          label: 'Logiciels de business plan',
+          examples: 'LivePlan, Bizplan',
+          covers: 'Business plan et prévisions financières, pour une banque ou des investisseurs',
+          fit: 'À choisir pour monter un dossier de financement détaillé'
         },
         {
-          label: 'Générateurs de plan marketing / GTM',
-          examples: 'Junia AI, ClickUp Brain, Copy.ai',
-          covers: 'Positionnement, canaux, budget, calendrier, KPIs',
-          missing: 'Rien côté développement produit : pas de backlog, pas de sprints'
+          label: 'Gestion de projet avec IA',
+          examples: 'ClickUp',
+          covers: 'Backlog, sprints et suivi d’exécution, avec un assistant IA',
+          fit: 'À choisir pour piloter le travail d’une équipe au quotidien'
         },
         {
-          label: 'Espaces de planification de lancement',
+          label: 'Planification de lancement par IA',
           examples: 'Storyflow',
-          covers: 'Positionnement, message, audience, timeline GTM',
-          missing: 'Pas d\'exécution agile structurée ni de prévisionnel financier chiffré'
+          covers: 'Plan de lancement, plan marketing et jalons sur un tableau visuel',
+          fit: 'À choisir pour organiser visuellement une campagne'
+        },
+        {
+          label: 'Cofondateurs IA',
+          examples: 'CoFounder.AI, Co-COO',
+          covers: 'Go-to-market, prévisions financières et feuille de route, avec un accompagnement par IA',
+          fit: 'À choisir pour être conseillé au fil de la création'
         }
       ],
       velocityLabel: 'VelocityLaunch',
-      velocityDesc: 'Le seul à combiner roadmap agile d\'exécution (sprints, backlog, Gantt), stratégie marketing chiffrée et prévisionnel financier — généré par IA à partir d\'un seul questionnaire, dans un seul outil.'
+      velocityDesc: 'Roadmap en sprints (backlog, Gantt), stratégie marketing budgétée et prévisionnel financier, générés par IA à partir d’un seul questionnaire, puis suivis après le lancement. À choisir si vous partez d’une idée et voulez un plan directement exécutable.',
+      note: 'Comparatif établi en décembre 2026 d’après les sites des éditeurs ; leurs offres évoluent. Les marques citées appartiennent à leurs propriétaires.'
     },
     features: {
       title: 'Planifier un lancement comme un pro',
@@ -127,7 +134,7 @@ export const landingTranslations = {
       step2: {
         title: 'Le générateur crée le plan',
         lead: 'Notre IA analyse vos réponses et génère une stratégie complète en quelques secondes.',
-        detail: 'Notre moteur croise vos réponses avec des centaines de patterns de lancement pour construire une roadmap réaliste, sprint par sprint.'
+        detail: 'Une IA rédige la roadmap, sprint par sprint, à partir de vos réponses, puis les coûts sont recalés sur votre budget. Si l’IA est indisponible, un moteur à règles prend le relais.'
       },
       step3: {
         title: 'Exportez et lancez',
@@ -170,30 +177,37 @@ export const landingTranslations = {
       subtitle: 'Roadmap, sprints and executive oversight come together in one coherent view.'
     },
     positioning: {
-      title: 'Three categories of tools. One that covers you entirely.',
-      subtitle: 'Each category of tools only covers a third of the real launch work — VelocityLaunch is the only one to bring all three together in a single AI-generated plan.',
+      title: 'Where does VelocityLaunch fit?',
+      subtitle: 'Good tools exist for each need. VelocityLaunch targets one case: getting, from a single questionnaire, a plan that connects execution, marketing and finances.',
       categories: [
         {
-          label: 'Business plan generators',
-          examples: 'LivePlan, Upmetrics, Bizplan',
-          covers: 'Financial forecasting, investor pitch deck',
-          missing: 'No agile roadmap, no sprints, no execution tracking'
+          label: 'Business plan software',
+          examples: 'LivePlan, Bizplan',
+          covers: 'Business plan and financial forecasts, for a bank or investors',
+          fit: 'Pick it to build a detailed funding application'
         },
         {
-          label: 'Marketing / GTM plan generators',
-          examples: 'Junia AI, ClickUp Brain, Copy.ai',
-          covers: 'Positioning, channels, budget, calendar, KPIs',
-          missing: 'Nothing on the product-development side: no backlog, no sprints'
+          label: 'Project management with AI',
+          examples: 'ClickUp',
+          covers: 'Backlog, sprints and execution tracking, with an AI assistant',
+          fit: 'Pick it to run a team’s day-to-day work'
         },
         {
-          label: 'Launch planning workspaces',
+          label: 'AI launch planning',
           examples: 'Storyflow',
-          covers: 'Positioning, messaging, audience, GTM timeline',
-          missing: 'No structured agile execution, no costed financial forecast'
+          covers: 'Launch plan, marketing plan and milestones on a visual board',
+          fit: 'Pick it to organise a campaign visually'
+        },
+        {
+          label: 'AI co-founders',
+          examples: 'CoFounder.AI, Co-COO',
+          covers: 'Go-to-market, financial projections and a roadmap, with AI guidance',
+          fit: 'Pick it to be advised while you build'
         }
       ],
       velocityLabel: 'VelocityLaunch',
-      velocityDesc: 'The only one combining an agile execution roadmap (sprints, backlog, Gantt), a costed marketing strategy and a financial forecast — AI-generated from a single questionnaire, in a single tool.'
+      velocityDesc: 'A sprint roadmap (backlog, Gantt), a budgeted marketing strategy and a financial forecast, AI-generated from a single questionnaire, then tracked after launch. Pick it if you start from an idea and want a plan you can execute right away.',
+      note: 'Comparison drawn up in December 2026 from the vendors’ websites; their offers change. Brand names belong to their owners.'
     },
     features: {
       title: 'Plan a launch like a pro',
@@ -274,7 +288,7 @@ export const landingTranslations = {
       step2: {
         title: 'The generator builds the plan',
         lead: 'Our AI analyzes your answers and generates a complete strategy in seconds.',
-        detail: 'Our engine cross-references your answers with hundreds of launch patterns to build a realistic, sprint-by-sprint roadmap.'
+        detail: 'An AI drafts the roadmap, sprint by sprint, from your answers, then costs are aligned with your budget. If the AI is unavailable, a rule-based engine takes over.'
       },
       step3: {
         title: 'Export and launch',

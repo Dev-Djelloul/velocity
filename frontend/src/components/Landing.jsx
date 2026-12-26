@@ -184,8 +184,8 @@ export default function Landing({ lang, onStartClick, onOpenDemo, onDiscoverClic
         </div>
       </section>
 
-      {/* Positioning - benchmark marché, pourquoi VelocityLaunch couvre plus que les 3
-          catégories existantes (générateurs de business plan / GTM / workspaces de lancement) */}
+      {/* Positioning - où VelocityLaunch se situe face aux catégories d'outils existantes.
+          Ne citer que des fonctions vérifiées sur les sites des éditeurs (publicité comparative). */}
       <section className="positioning-section" id="positioning">
         <div className="section-header">
           <h2>{tLanding(lang, 'positioning.title')}</h2>
@@ -198,7 +198,7 @@ export default function Landing({ lang, onStartClick, onOpenDemo, onDiscoverClic
               <h3>{cat.label}</h3>
               <p className="positioning-examples">{cat.examples}</p>
               <p className="positioning-covers"><strong>✓</strong> {cat.covers}</p>
-              <p className="positioning-missing"><strong>✕</strong> {cat.missing}</p>
+              <p className="positioning-fit"><strong>→</strong> {cat.fit}</p>
             </div>
           ))}
           <div className="positioning-card positioning-card-velocity">
@@ -206,6 +206,7 @@ export default function Landing({ lang, onStartClick, onOpenDemo, onDiscoverClic
             <p>{tLanding(lang, 'positioning.velocityDesc')}</p>
           </div>
         </div>
+        <p className="positioning-note">{tLanding(lang, 'positioning.note')}</p>
       </section>
 
       {/* How It Works */}
