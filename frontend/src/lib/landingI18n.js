@@ -4,7 +4,7 @@ export const landingTranslations = {
     hero: {
       badge: 'Lancez plus vite que jamais',
       title: 'Votre plan de lancement complet,',
-      titleHighlight: 'généré en quelques secondes',
+      titleHighlight: 'généré en quelques clics',
       subtitle: 'Comptez 5 à 15 minutes pour répondre au questionnaire. VelocityLaunch transforme votre contexte en roadmap, sprints, stratégie marketing, KPIs, prévisions financières et suivi post-lancement.',
       ctaPrimary: 'Créer mon plan gratuit',
       ctaSecondary: 'Découvrir',
@@ -58,7 +58,7 @@ export const landingTranslations = {
     features: {
       title: 'Planifier un lancement comme un pro',
       subtitle: 'Un seul système pour passer de l\'idée à un plan pilotable, partageable et prêt à exécuter.',
-      plan5min: { title: 'Questionnaire en 5 à 15 minutes', desc: 'Répondez à quelques questions, puis obtenez votre plan complet en quelques secondes' },
+      plan5min: { title: 'Questionnaire en 5 à 15 minutes', desc: 'Répondez à quelques questions, puis obtenez votre plan complet en quelques clics' },
       roadmap: { title: 'Roadmap détaillée', desc: 'Sprints, stories, efforts et coûts calculés automatiquement' },
       marketing: { title: 'Stratégie marketing', desc: 'Budget alloué par canal avec objectifs et KPIs' },
       kpis: { title: 'KPIs personnalisés', desc: 'Métriques de succès adaptées à votre produit' },
@@ -101,7 +101,7 @@ export const landingTranslations = {
     },
     faq: {
       title: 'Avant de lancer',
-      q1: { title: 'Combien de temps ça prend ?', answer: 'Comptez 5 à 15 minutes pour répondre au questionnaire ; le plan est ensuite généré en quelques secondes. Vous pouvez aussi sauvegarder et continuer plus tard.' },
+      q1: { title: 'Combien de temps ça prend ?', answer: 'Comptez 5 à 15 minutes pour répondre au questionnaire ; le plan est ensuite généré en quelques clics. Vous pouvez aussi sauvegarder et continuer plus tard.' },
       q2: { title: 'Comment mes données sont-elles protégées ?', answer: 'Les échanges avec le service sont chiffrés via HTTPS. Sans compte, les réponses restent dans le stockage local de votre navigateur. Avec un compte, les plans sont aussi stockés sur nos serveurs ; le contenu utile à la génération est transmis à notre prestataire d’IA. Consultez la politique de confidentialité pour les détails.' },
       q3: { title: 'Puis-je modifier mon plan ?', answer: 'Oui. Vous pouvez modifier les éléments d’un plan enregistré depuis l’application. Le forfait Gratuit comprend 3 plans générés ; les générations sont illimitées avec Pro.' },
       q4: { title: 'Quels sont les formats de sortie ?', answer: 'PDF interactif, CSV exportable et accès web. Le plan peut être partagé via un lien privé.' },
@@ -109,17 +109,17 @@ export const landingTranslations = {
     },
     finalCta: {
       title: 'Passez de l\'idée au plan d\'action',
-      subtitle: 'Inscription rapide, puis 5 à 15 minutes pour répondre au questionnaire. Votre plan est généré en quelques secondes.',
+      subtitle: 'Inscription rapide, puis 5 à 15 minutes pour répondre au questionnaire. Votre plan est généré en quelques clics.',
       button: 'Créer mon plan gratuit'
     },
     hiw: {
       title: 'Votre plan de lancement, de l’idée à l’action',
       subtitle: 'VelocityLaunch transforme vos réponses en roadmap, sprints, stratégie marketing, KPIs et prévisions — prêts à exécuter.',
       heroCta: 'Créer mon plan gratuit',
-      meta: 'Questionnaire de 5 à 15 minutes · plan généré en quelques secondes',
+      meta: 'Questionnaire de 5 à 15 minutes · plan généré en quelques clics',
       valuesTitle: 'Conçu pour les founders pressés',
       valuesSubtitle: 'Une approche simple, rapide et sérieuse pour cadrer votre lancement.',
-      value1: { title: 'Rapide', desc: 'Un questionnaire de 5 à 15 minutes, puis un plan généré en quelques secondes.' },
+      value1: { title: 'Rapide', desc: 'Un questionnaire de 5 à 15 minutes, puis un plan généré en quelques clics.' },
       value2: { title: 'Intelligent', desc: 'Des recommandations adaptées à votre marché et votre stade.' },
       value3: { title: 'Sur mesure', desc: 'Roadmap, budget et KPIs calculés selon vos propres réponses.' },
       value4: { title: 'Actionnable', desc: 'Exportez, partagez et suivez votre plan dès aujourd\'hui.' },
@@ -133,7 +133,7 @@ export const landingTranslations = {
       },
       step2: {
         title: 'Le générateur crée le plan',
-        lead: 'Notre IA analyse vos réponses et génère une stratégie complète en quelques secondes.',
+        lead: 'Notre IA analyse vos réponses et génère une stratégie complète en quelques clics.',
         detail: 'Une IA rédige la roadmap, sprint par sprint, à partir de vos réponses, puis les coûts sont recalés sur votre budget. Si l’IA est indisponible, un moteur à règles prend le relais.'
       },
       step3: {
@@ -158,7 +158,7 @@ export const landingTranslations = {
     hero: {
       badge: 'Launch faster than ever',
       title: 'Your launch,',
-      titleHighlight: 'generated in seconds',
+      titleHighlight: 'generated in a few clicks',
       subtitle: 'Allow 5–15 minutes to answer the questionnaire. VelocityLaunch turns your context into a roadmap, sprints, marketing strategy, KPIs, financial forecasts and post-launch tracking.',
       ctaPrimary: 'Create my free plan',
       ctaSecondary: 'Discover',
@@ -212,7 +212,7 @@ export const landingTranslations = {
     features: {
       title: 'Plan a launch like a pro',
       subtitle: 'One system to go from idea to a plan that\'s actionable, shareable and ready to execute.',
-      plan5min: { title: '5–15 minute questionnaire', desc: 'Answer a few questions, then get your complete plan in seconds' },
+      plan5min: { title: '5–15 minute questionnaire', desc: 'Answer a few questions, then get your complete plan in a few clicks' },
       roadmap: { title: 'Detailed Roadmap', desc: 'Sprints, stories, effort and costs calculated automatically' },
       marketing: { title: 'Marketing strategy', desc: 'Budget allocated per channel with objectives and KPIs' },
       kpis: { title: 'Custom KPIs', desc: 'Success metrics tailored to your product' },
@@ -255,7 +255,7 @@ export const landingTranslations = {
     },
     faq: {
       title: 'Before you launch',
-      q1: { title: 'How long does it take?', answer: 'Allow 5–15 minutes to answer the questionnaire; your plan is then generated in seconds. You can also save and continue later.' },
+      q1: { title: 'How long does it take?', answer: 'Allow 5–15 minutes to answer the questionnaire; your plan is then generated in a few clicks. You can also save and continue later.' },
       q2: { title: 'How is my data protected?', answer: 'Connections to the service are encrypted over HTTPS. Without an account, your answers stay in your browser’s local storage. With an account, plans are also stored on our servers; relevant content is sent to our AI provider to generate your plan. See the privacy policy for details.' },
       q3: { title: 'Can I modify my plan?', answer: 'Yes. You can edit a saved plan in the app. The Free plan includes 3 generated plans; Pro includes unlimited generations.' },
       q4: { title: 'What output formats?', answer: 'Interactive PDF, exportable CSV, and web access. Plans can be shared via a private link.' },
@@ -263,17 +263,17 @@ export const landingTranslations = {
     },
     finalCta: {
       title: 'Go from idea to action plan',
-      subtitle: 'Quick sign-up, then 5–15 minutes to answer the questionnaire. Your plan is generated in seconds.',
+      subtitle: 'Quick sign-up, then 5–15 minutes to answer the questionnaire. Your plan is generated in a few clicks.',
       button: 'Create my free plan'
     },
     hiw: {
       title: 'Your launch, finally framed',
       subtitle: 'VelocityLaunch turns your answers into a roadmap, sprints, marketing strategy, KPIs and forecasts — ready to execute.',
       heroCta: 'Create my free plan',
-      meta: '5–15 minute questionnaire · plan generated in seconds',
+      meta: '5–15 minute questionnaire · plan generated in a few clicks',
       valuesTitle: 'Built for founders in a hurry',
       valuesSubtitle: 'A simple, fast and serious approach to frame your launch.',
-      value1: { title: 'Fast', desc: 'A 5–15 minute questionnaire, then a plan generated in seconds.' },
+      value1: { title: 'Fast', desc: 'A 5–15 minute questionnaire, then a plan generated in a few clicks.' },
       value2: { title: 'Smart', desc: 'Recommendations tailored to your market and stage.' },
       value3: { title: 'Custom', desc: 'Roadmap, budget and KPIs calculated from your own answers.' },
       value4: { title: 'Actionable', desc: 'Export, share and track your plan starting today.' },
@@ -287,7 +287,7 @@ export const landingTranslations = {
       },
       step2: {
         title: 'The generator builds the plan',
-        lead: 'Our AI analyzes your answers and generates a complete strategy in seconds.',
+        lead: 'Our AI analyzes your answers and generates a complete strategy in a few clicks.',
         detail: 'An AI drafts the roadmap, sprint by sprint, from your answers, then costs are aligned with your budget. If the AI is unavailable, a rule-based engine takes over.'
       },
       step3: {
