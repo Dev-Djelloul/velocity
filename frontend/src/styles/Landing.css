@@ -775,31 +775,32 @@
   margin-top: 2rem;
 }
 
-/* Signature « Founded & Designed by Digital Blue Skye » : conçue pour fond sombre. */
+/* Signature « Founded & Designed by Digital Blue Skye » : conçue pour fond sombre.
+   Tout est en em : on la redimensionne en changeant seulement font-size. */
 .signature {
-  display: inline-flex; align-items: center; gap: 0.375rem;
-  padding: 0.1875rem 0.25rem 0.1875rem 0.4375rem;
-  border: 0.5px solid rgba(215,178,116,0.12); border-radius: 0.375rem;
-  font: 500 0.75rem/1.2 "Josefin Sans", system-ui, sans-serif;
+  display: inline-flex; align-items: center; gap: 0.5em;
+  padding: 0.25em 0.3333em 0.25em 0.5833em;
+  border: 0.5px solid rgba(215,178,116,0.12); border-radius: 0.5em;
+  font: 500 0.975rem/1.2 "Josefin Sans", system-ui, sans-serif;
   color: #e8e4d8; text-decoration: none;
   -webkit-tap-highlight-color: transparent; -webkit-user-select: none; user-select: none;
 }
 .signature:focus:not(:focus-visible) { outline: none; }
 .signature small {
   display: block; color: #a5acc2;
-  font-size: 0.5625rem; font-weight: 500; letter-spacing: 0.03em; line-height: 1.2;
+  font-size: 0.75em; font-weight: 500; letter-spacing: 0.03em; line-height: 1.2;
   text-align: left; white-space: nowrap; transition: color 0.2s;
 }
 .signature:hover small { color: #e8e4d8; }
 .signature img {
-  flex: none; width: 1.75rem; height: 1.3125rem;
-  border-radius: 0.25rem; object-fit: cover;
-  box-shadow: 0 0 0 0.5px rgba(215,178,116,0.45), 0 0 0.375rem rgba(177,108,255,0.25);
+  flex: none; width: 2.3333em; height: 1.75em;
+  border-radius: 0.3333em; object-fit: cover;
+  box-shadow: 0 0 0 0.5px rgba(215,178,116,0.45), 0 0 0.5em rgba(177,108,255,0.25);
   transition: transform 0.2s, box-shadow 0.2s;
 }
 .signature:hover img {
   transform: scale(1.08);
-  box-shadow: 0 0 0 1px #d7b274, 0 0 1rem rgba(177,108,255,0.55);
+  box-shadow: 0 0 0 1px #d7b274, 0 0 1.3333em rgba(177,108,255,0.55);
 }
 
 [data-theme="light"] .signature {
