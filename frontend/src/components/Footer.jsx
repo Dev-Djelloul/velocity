@@ -1,7 +1,7 @@
 import { t } from '../lib/i18n'
 import Wordmark from './Wordmark'
 import { IconGithub, IconExternalLink } from './Icons'
-import { LEGAL_INFO } from '../lib/legalInfo'
+import Signature from './Signature'
 import '../styles/Footer.css'
 
 const BLOG_URL = 'https://www.digitalblueskye.com/blog/digital/blogarticles'
@@ -69,10 +69,7 @@ export default function Footer({ lang, onOpenModal, onNavigateFeatures }) {
           </ul>
         </nav>
         <p>&copy; {currentYear} <span className="footer-brand-highlight">VelocityLaunch</span>. {t(lang, 'footer.rightsReserved')}</p>
-        <p>
-          {t(lang, 'footer.publishedBy')} {LEGAL_INFO.tradeName} · {LEGAL_INFO.publisherName} · SIREN {LEGAL_INFO.siret}
-          {LEGAL_INFO.registrationPending && ` (${t(lang, 'footer.registrationPending')})`}
-        </p>
+        <div className="footer-signature"><Signature lead="Published" /></div>
         <p>{t(lang, 'footer.madeWith')}</p>
       </div>
     </footer>
