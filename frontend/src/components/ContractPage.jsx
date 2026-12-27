@@ -29,7 +29,7 @@ export default function ContractPage({ lang, type, isSignedIn, onSignIn, onBack,
       </button>
       <div className="legal-page-card card">
         <div className="legal-page-title">
-          <h1>{withdraw ? (fr ? 'Se rétracter du contrat' : 'Withdraw from the contract') : (fr ? 'Résilier votre contrat' : 'Cancel your contract')}</h1>
+          <h1>{withdraw ? (fr ? 'Renoncer à votre abonnement' : 'Withdraw from your subscription') : (fr ? 'Résilier votre abonnement' : 'Cancel your subscription')}</h1>
         </div>
         <div className="info-modal-content">
           <p>{withdraw

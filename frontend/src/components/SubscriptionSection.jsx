@@ -89,9 +89,9 @@ export default function SubscriptionSection({ lang, focus, onChanged }) {
 
       {!confirming && (
         <div className="subscription-actions">
-          {sub && !sub.cancelAtPeriodEnd && <button className="btn-secondary" onClick={() => setConfirming('cancel')}>{fr ? 'Résilier votre contrat' : 'Cancel your contract'}</button>}
+          {sub && !sub.cancelAtPeriodEnd && <button className="btn-secondary" onClick={() => setConfirming('cancel')}>{fr ? 'Résilier votre abonnement' : 'Cancel your subscription'}</button>}
           {sub?.cancelAtPeriodEnd && <button className="btn-primary" disabled={busy} onClick={() => act(resumeSubscription, () => (fr ? 'Votre abonnement continue.' : 'Your subscription continues.'))}>{fr ? 'Annuler la résiliation' : 'Keep my subscription'}</button>}
-          {sub?.canWithdraw && <button className="btn-secondary" onClick={() => setConfirming('withdraw')}>{fr ? 'Renoncer au contrat (rétractation)' : 'Withdraw from the contract'}</button>}
+          {sub?.canWithdraw && <button className="btn-secondary" onClick={() => setConfirming('withdraw')}>{fr ? 'Renoncer à votre abonnement' : 'Withdraw from your subscription'}</button>}
           {state.billing && <button className="btn-secondary" onClick={manage}>{fr ? 'Factures et moyen de paiement' : 'Invoices and payment method'}</button>}
         </div>
       )}
