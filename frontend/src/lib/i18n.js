@@ -898,6 +898,13 @@ export const translations = {
         entries: [
           {
             date: '27 décembre 2026',
+            title: 'Connexion avec GitHub',
+            items: [
+              'Inscription et connexion possibles avec un compte GitHub, et logos de connexion lisibles en thème sombre'
+            ]
+          },
+          {
+            date: '27 décembre 2026',
             title: 'Identité de l’éditeur et engagements',
             items: [
               'Le pied de page indique l’éditeur et propose une page « Nos engagements »'
@@ -3184,6 +3191,13 @@ export const translations = {
       changelog: {
         title: 'Changelog',
         entries: [
+          {
+            date: 'December 27, 2026',
+            title: 'Sign in with GitHub',
+            items: [
+              'You can sign up and sign in with a GitHub account, and the sign-in logos are readable in the dark theme'
+            ]
+          },
           {
             date: 'December 27, 2026',
             title: 'Publisher identity and commitments',
