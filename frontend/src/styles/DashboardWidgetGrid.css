@@ -26,30 +26,30 @@
   height: 100%;
 }
 
-/* Équivalent tactile du clic droit (voir commentaire JSX) — coin haut-droit, toujours
-   visible plutôt que révélé au survol pour rester découvrable sur mobile/tablette. */
+/* Équivalent tactile du clic droit (voir commentaire JSX) — pastille à cheval sur le coin
+   haut-droit : posée dans la carte, elle recouvrait ses commandes (mois suivant du
+   calendrier, titres des widgets). Toujours visible pour rester découvrable au tactile. */
 .dashboard-widget-slot-menu-btn {
   position: absolute;
-  top: 8px;
-  right: 8px;
+  top: -15px;
+  right: -12px;
   z-index: 5;
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 26px;
-  height: 26px;
-  border-radius: 8px;
-  border: none;
-  background: rgba(0, 0, 0, 0.35);
-  color: rgba(255, 255, 255, 0.85);
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  /* Bordure transparente : zone tactile de 44px, pastille visible de 28px. */
+  border: 8px solid transparent;
+  background: var(--color-bg-tertiary) padding-box;
+  box-shadow: inset 0 0 0 1px rgba(145, 132, 217, 0.45);
+  color: var(--color-text-secondary);
   cursor: pointer;
-  transition: background 0.15s ease, transform 0.15s ease;
+  transition: transform 0.15s ease;
 }
 
-.dashboard-widget-slot-menu-btn:hover {
-  background: rgba(0, 0, 0, 0.55);
-  transform: scale(1.06);
-}
+.dashboard-widget-slot-menu-btn:hover { transform: scale(1.06); }
 
 .dashboard-widget-slot.size-small { grid-column: span 1; grid-row: span 1; }
 .dashboard-widget-slot.size-medium { grid-column: span 2; grid-row: span 1; }

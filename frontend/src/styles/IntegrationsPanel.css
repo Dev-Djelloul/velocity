@@ -48,21 +48,34 @@
   gap: 0.3rem;
 }
 
+/* Même tuile blanche pour les quatre logos, dans les deux thèmes. */
 .integration-icon {
   flex-shrink: 0;
-  width: 36px;
-  height: 36px;
-  border-radius: 9px;
+  box-sizing: border-box;
+  width: 44px;
+  height: 44px;
+  border: 1px solid rgba(15, 20, 25, 0.1);
+  border-radius: 10px;
+  background: #fff;
   object-fit: contain;
-  background: rgba(255, 255, 255, 0.06);
-  padding: 6px;
 }
 
-/* Le logo Linear "dark" (blanc/clair) a été pensé pour un bouton plein-couleur, pas un fond
-   quasi transparent comme les autres icônes ici — sans un fond propre il se fond dans le
-   thème sombre de la page. */
+/* Les fichiers n'ont pas les mêmes marges internes : le retrait est réglé logo par logo pour
+   que les dessins paraissent de la même taille. */
+.integration-icon-notion {
+  padding: 7px;
+}
+
+.integration-icon-jira {
+  padding: 8px;
+}
+
 .integration-icon-linear {
-  background: #1a1a1a;
+  padding: 9px;
+}
+
+.integration-icon-gcal {
+  padding: 4px;
 }
 
 .integration-badge {
@@ -85,27 +98,12 @@
 }
 
 .integration-badge.is-disconnected {
-  background: rgba(255, 255, 255, 0.08);
+  background: rgba(145, 132, 217, 0.12);
   color: var(--color-text-muted);
 }
 
-/* Mode clair : le badge "non connecté" (fond quasi transparent, texte gris muet) et le
-   texte de détail devenaient illisibles posés sur le verre dépoli translucide de la carte
-   (voir AccountPage.css) avec la photo de fond derrière. Badge éclairci + texte blanc avec
-   ombre portée, même traitement que le reste du texte posé directement sur le verre. */
-[data-theme="light"] .integration-badge.is-disconnected {
-  background: rgba(255, 255, 255, 0.22);
-  color: #fff;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
-}
-
-[data-theme="light"] .integration-detail {
-  color: #fff;
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
-}
-
 /* Badge "connecté" Notion : fond quasi blanc + texte blanc, illisible en mode clair sur le
-   verre translucide (contrairement aux autres services, dont le texte coloré reste assez
+   fond blanc (contrairement aux autres services, dont le texte coloré reste assez
    saturé pour rester lisible) — assombri au lieu de blanc pur. */
 [data-theme="light"] .integration-badge.is-connected.brand-notion {
   background: rgba(15, 20, 25, 0.55);

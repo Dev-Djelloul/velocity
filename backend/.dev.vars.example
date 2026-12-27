@@ -14,3 +14,7 @@ STRIPE_PRICE_ID=
 STRIPE_PRICE_ID_YEARLY=
 STRIPE_SECRET_KEY=
 STRIPE_WEBHOOK_SECRET=
+
+# Développement local avec connexion simulée (aucune clé Clerk côté site) : décommenter.
+# Sans effet ailleurs que sur localhost, et jamais envoyé en production.
+# AUTH_DEV_INSECURE=true

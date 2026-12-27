@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from 'react'
 import { t } from '../lib/i18n'
+import { formatNumber } from '../lib/currency'
 import { generateTable } from '../lib/serverStorage'
 import { generateTableFromPrompt } from '../lib/tableGenerator'
 import { IconClipboard, IconSparkle, IconTrash, IconDownload, IconBarChart } from './Icons'
@@ -151,7 +152,7 @@ export default function GeneratedTable({ lang, plan, userId }) {
                     <div className="gt-chart-track">
                       <div className="gt-chart-fill" style={{ width: `${(b.value / chartMax) * 100}%` }} />
                     </div>
-                    <span className="gt-chart-value">{b.value.toLocaleString()}</span>
+                    <span className="gt-chart-value">{formatNumber(b.value, lang)}</span>
                   </div>
                 ))}
               </div>

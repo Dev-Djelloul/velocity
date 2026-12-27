@@ -18,6 +18,7 @@ import {
 } from '@clerk/clerk-react'
 import { frFR, enUS } from '@clerk/localizations'
 import { IconUser } from '../components/Icons'
+import { setTokenGetter } from './apiAuth'
 import '../styles/Auth.css'
 
 const CLERK_KEY = import.meta.env.VITE_CLERK_PUBLISHABLE_KEY
@@ -25,7 +26,7 @@ export const isMockAuth = !CLERK_KEY
 
 const MOCK_PROVIDERS = [
   { key: 'google', label: 'Google', color: '#EA4335' },
-  { key: 'github', label: 'GitHub', color: '#F5F5F5' },
+  { key: 'github', label: 'GitHub', color: '#8b949e' },
   { key: 'twitter', label: 'X / Twitter', color: '#1DA1F2' }
 ]
 
@@ -167,11 +168,20 @@ function useAppLang() {
   return lang
 }
 
+// Donne aux appels serveur (hors React) accès au jeton de session. Posé pendant le rendu,
+// avant les effets de l'application qui appellent le Worker.
+function ClerkTokenBridge() {
+  const { getToken } = useClerkAuth()
+  setTokenGetter(getToken)
+  return null
+}
+
 export function AuthProvider({ children }) {
   const lang = useAppLang()
   if (isMockAuth) return <MockAuthProvider>{children}</MockAuthProvider>
   return (
     <ClerkProvider publishableKey={CLERK_KEY} localization={CLERK_LOCALIZATIONS[lang]}>
+      <ClerkTokenBridge />
       {children}
     </ClerkProvider>
   )

@@ -21,7 +21,10 @@ export default function MarketingCard({ marketing, lang, disabledChannels = [], 
     <div className="marketing-card card">
       <div className="marketing-header">
         <h3>{t(lang, 'outputs.marketing')}</h3>
-        <p className="marketing-subtitle">{t(lang, 'outputs.strategyLabel')}: {strategy}</p>
+        <p className="marketing-subtitle">
+          {/* Plusieurs noms disent déjà « Stratégie » : pas de « Stratégie : Stratégie Entreprise ». */}
+          {/strat[eé]g/i.test(strategy) ? strategy : `${t(lang, 'outputs.strategyLabel')}${lang === 'fr' ? ' :' : ':'} ${strategy}`}
+        </p>
         <p className="marketing-scope-note">{t(lang, 'outputs.marketingScopeNote')}</p>
       </div>
 

@@ -80,47 +80,12 @@
   display: none;
 }
 
-.dashboard-home-bg {
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  /* URL en custom property (posée en style inline dans DashboardHome.jsx) plutôt qu'en
-     background-image inline directement — permet de la faire varier par media query
-     ci-dessous, ce qu'un style inline ne peut pas faire. Sous 768px, version ~900px de
-     large (~21 Ko contre ~60 Ko) : un mobile ne l'affiche jamais qu'en 375-430px de large,
-     inutile de lui faire télécharger le plein format. */
-  background-image: var(--dashboard-bg-desktop);
-  /* "cover" : l'image remplit tout le cadre sans bandeau vide sur les côtés (contain
-     laissait apparaître la couleur de fond nue de chaque côté sur les écrans larges) —
-     accepte un léger rognage plutôt que des bords vides. */
-  background-size: cover;
-  background-position: center;
-  /* Nette dans les deux thèmes désormais (plus de flou/assombrissement lourd réservé au
-     mode sombre) — les cartes étant elles-mêmes translucides (verre dépoli), l'image
-     mérite de rester lisible en dessous plutôt que d'être noyée sous un voile sombre. */
-  /* Nettement assombri (retour utilisateur) — les cartes du calendrier/échéances,
-     translucides, se détachent mal sur un fond encore assez lumineux. */
-  /* Assombri au maximum (proche du noir), pour voir le rendu — retour utilisateur. */
-  filter: brightness(0.12) saturate(1.05);
-}
-
-@media (max-width: 768px) {
-  .dashboard-home-bg {
-    background-image: var(--dashboard-bg-mobile);
-  }
-}
-
 .dashboard-home {
   position: relative;
   z-index: 1;
-  /* Élargi (aligné sur le header/footer, max-width 1400px) pour que le titre à gauche et
-     le bouton "Créer un plan" à droite s'écartent davantage l'un de l'autre, laissant le
-     centre de la page dégagé pour la pyramide de la photo de fond. */
+  /* Aligné sur la largeur du header et du footer. */
   max-width: 1400px;
-  /* Marge du haut nettement augmentée : on "rabaisse" le titre et les cartes pour laisser
-     voir l'image de fond sur une plus grande partie du haut de page, au lieu qu'elle soit
-     immédiatement recouverte par le contenu. */
-  margin: 4.5rem auto 3rem;
+    margin: 2rem auto 3rem;
   padding: 0 3rem 4rem;
   display: flex;
   flex-direction: column;
@@ -140,9 +105,6 @@
   }
 }
 
-/* Titre, sous-titre et bouton "Créer un plan" empilés à gauche, plutôt que le bouton
-   écarté à droite — tout le contenu reste groupé côté gauche pour dégager le centre où
-   se trouve la pyramide de la photo de fond. */
 /* Bandeau plein largeur en tête de page (avant même les widgets) — un seul message
    continu désormais (nom + aperçu du jour + rappel du plan + encouragement) plutôt que
    plusieurs lignes empilées, d'où une largeur maximale généreuse plutôt que la colonne
@@ -166,9 +128,7 @@
   white-space: pre-line;
 }
 
-/* Le prénom seul en dégradé de marque (retour utilisateur) — le reste de la phrase garde
-   le blanc/ombré du bloc suivant, nécessaire pour rester lisible posé directement sur la
-   photo de fond (pas de carte derrière lui, contrairement aux titres de widgets). */
+/* Le prénom seul en dégradé de marque (retour utilisateur). */
 .dashboard-greeting-name {
   background: linear-gradient(135deg, #9184d9 0%, #6366f1 50%, #06b6d4 100%);
   -webkit-background-clip: text;
@@ -177,39 +137,11 @@
   text-shadow: none;
 }
 
-/* Le titre/sous-titre et les puces Historique/Galerie reposent sur la photo de fond
-   (.dashboard-home-bg), désormais nette dans les deux thèmes (voir filter ci-dessus) — une
-   ombre portée légère garde le contraste quelle que soit la zone de la photo en dessous. En
-   mode sombre le texte par défaut est déjà clair, l'ombre suffit ; en mode clair, il faut
-   aussi le forcer en blanc (sa couleur par défaut, sombre, y serait sinon illisible). */
-.dashboard-home-header h1,
-.dashboard-home-header p {
-  color: #fff;
-  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
-}
-
 .dashboard-home-plan-status {
   font-size: 0.8rem;
   font-weight: 600;
   margin-top: -0.5rem;
   opacity: 0.92;
-}
-
-/* Plus de photo du tout en mode clair (retour utilisateur : la photo assombrie jurait
-   avec un thème clair, quel que soit le niveau d'assombrissement) — un dégradé uni clair
-   légèrement bleuté à la place, dans les tons de marque (violet/bleu/cyan) mais très pâles.
-   Le titre n'a donc plus besoin d'être forcé en blanc ni ombré : il retrouve la couleur de
-   texte normale du thème clair, lisible nativement sur un fond uni. */
-[data-theme="light"] .dashboard-home-bg {
-  background-image: none;
-  background: linear-gradient(135deg, #eef0fb 0%, #e9f0fc 45%, #e8f6fa 100%);
-  filter: none;
-}
-
-[data-theme="light"] .dashboard-home-header h1,
-[data-theme="light"] .dashboard-home-header p {
-  color: var(--color-text-primary);
-  text-shadow: none;
 }
 
 .dashboard-home-header p {
@@ -224,16 +156,6 @@
   gap: 0.5rem;
   flex-shrink: 0;
   transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1), filter 0.15s ease;
-}
-
-/* .btn-primary utilise du texte sombre (--color-bg-primary) par défaut, pensé pour un
-   dégradé clair sur fond de page uni — sur cette page posée sur une photo, le blanc reste
-   plus lisible et cohérent avec le reste des textes de la carte. Spécificité renforcée
-   (.btn-primary.dashboard-home-cta) pour l'emporter à coup sûr sur la règle générique,
-   quel que soit l'ordre de chargement des feuilles de style. */
-.btn-primary.dashboard-home-cta {
-  color: #fff;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
 }
 
 .dashboard-home-cta:hover {
@@ -860,32 +782,8 @@
   color: transparent;
 }
 
-/* Widget calendrier mensuel façon Apple Calendar — voir DashboardCalendar.jsx. Réduit et
-   translucide (verre dépoli, même recette que AccountPage/PlanVersionsPage) plutôt que le
-   fond opaque des autres widgets — demandé explicitement pour l'alléger visuellement. */
 .dashboard-calendar-card {
   padding: 0.75rem;
-  background:
-    linear-gradient(rgba(20, 24, 33, 0.32), rgba(20, 24, 33, 0.32)) padding-box,
-    linear-gradient(135deg, rgba(145, 132, 217, 0.25) 0%, rgba(99, 102, 241, 0.25) 55%, rgba(6, 182, 212, 0.25) 100%) border-box;
-}
-
-/* 0.42 d'opacité était calibré pour l'ancien fond de page en mode clair, presque pas
-   assombri (brightness 0.98) — depuis qu'il l'est nettement plus (cf. .dashboard-home-bg
-   ci-dessus), ce voile trop transparent laissait passer le fond sombre en dessous et
-   rendait les chiffres du calendrier quasi illisibles (retour utilisateur). Bien plus
-   opaque désormais, pour rester lisible quelle que soit l'image en dessous. */
-[data-theme="light"] .dashboard-calendar-card {
-  background:
-    linear-gradient(rgba(255, 255, 255, 0.88), rgba(255, 255, 255, 0.88)) padding-box,
-    linear-gradient(135deg, rgba(145, 132, 217, 0.25) 0%, rgba(99, 102, 241, 0.25) 55%, rgba(6, 182, 212, 0.25) 100%) border-box;
-}
-
-@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
-  .dashboard-calendar-card {
-    backdrop-filter: blur(16px) saturate(1.3);
-    -webkit-backdrop-filter: blur(16px) saturate(1.3);
-  }
 }
 
 .dashboard-calendar-header {
@@ -982,6 +880,14 @@
 
 .dashboard-calendar-cell.is-blank {
   visibility: hidden;
+}
+
+/* Grand widget au-delà du mobile : sa hauteur est fixe, les semaines se la partagent. Avec des
+   cases carrées, les dernières semaines du mois restaient cachées dans un défilement interne. */
+@media (min-width: 561px) {
+  .size-large .dashboard-calendar-card { display: flex; flex-direction: column; }
+  .size-large .dashboard-calendar-grid { flex: 1; min-height: 0; grid-auto-rows: minmax(22px, 1fr); }
+  .size-large .dashboard-calendar-cell { aspect-ratio: auto; }
 }
 
 /* Toute la fenêtre d'un sprint actif (pas juste son jour de fin) est teintée — la "vue
@@ -1455,6 +1361,12 @@
   white-space: normal;
 }
 
+/* Sur téléphone la moitié texte est étroite : le nom passe à la ligne au lieu d'être coupé. */
+@media (max-width: 560px) {
+  .dashboard-space-name { flex-wrap: wrap; }
+  .dashboard-space-name-text { white-space: normal; overflow-wrap: anywhere; }
+}
+
 .dashboard-space-card:hover {
   transform: scale(1.025);
   filter: brightness(1.08);
@@ -1540,51 +1452,6 @@
   white-space: nowrap;
 }
 
-/* Verre dépoli dans les deux thèmes désormais — tinte sombre par défaut (mode sombre,
-   photo déjà assombrie/floutée derrière), tinte claire en mode clair (photo nette). Repli
-   opaque pour les navigateurs sans backdrop-filter (le fond de base ci-dessus suffit déjà). */
-@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
-  .dashboard-space-card {
-    background:
-      linear-gradient(rgba(20, 24, 33, 0.5), rgba(20, 24, 33, 0.5)) padding-box,
-      linear-gradient(135deg, rgba(145, 132, 217, 0.35) 0%, rgba(99, 102, 241, 0.35) 55%, rgba(6, 182, 212, 0.35) 100%) border-box;
-    backdrop-filter: blur(20px) saturate(1.3);
-    -webkit-backdrop-filter: blur(20px) saturate(1.3);
-  }
-
-  [data-theme="light"] .dashboard-space-card {
-    background:
-      linear-gradient(rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0.22)) padding-box,
-      linear-gradient(135deg, rgba(145, 132, 217, 0.4) 0%, rgba(99, 102, 241, 0.4) 55%, rgba(6, 182, 212, 0.4) 100%) border-box;
-    backdrop-filter: blur(20px) saturate(1.4);
-    -webkit-backdrop-filter: blur(20px) saturate(1.4);
-  }
-}
-
-/* Le texte du dégradé de base (--color-text-primary) est déjà clair en mode sombre, mais la
-   carte est désormais translucide (la photo de fond peut ressortir derrière) — une ombre
-   portée légère garde le contraste quelle que soit la zone de la photo qui transparaît,
-   pour l'accessibilité. Renforcée en blanc pur + ombre plus marquée en mode clair, où le
-   texte sombre par défaut serait sinon illisible sur la photo. */
-.dashboard-space-name,
-.dashboard-space-meta {
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
-}
-
-.dashboard-space-meta svg {
-  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.3));
-}
-
-[data-theme="light"] .dashboard-space-name,
-[data-theme="light"] .dashboard-space-meta {
-  color: #fff;
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
-}
-
-[data-theme="light"] .dashboard-space-meta svg {
-  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.35));
-}
-
 /* Bordure plus épaisse que les autres cartes (1.5px -> 2.5px) pour que l'espace actuel se
    voie sans avoir à chercher le badge "ACTUEL" — retour utilisateur. */
 .dashboard-space-card.is-current {
@@ -1592,25 +1459,6 @@
   background:
     linear-gradient(var(--color-bg-secondary, #16161d), var(--color-bg-secondary, #16161d)) padding-box,
     var(--wordmark-gradient) border-box;
-}
-
-/* Carte de l'espace ACTUEL : fond blanc opaque volontairement conservé (pas de verre
-   dépoli comme les autres cartes — demandé explicitement) ; c'est le TEXTE et les ICÔNES
-   qui portent le dégradé du Wordmark à la place, pour la distinguer visuellement. */
-[data-theme="light"] .dashboard-space-card.is-current .dashboard-space-name,
-[data-theme="light"] .dashboard-space-card.is-current .dashboard-space-meta {
-  background: var(--wordmark-gradient);
-  background-clip: text;
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  text-shadow: none;
-}
-
-/* Le badge "ACTUEL" imbriqué dans .dashboard-space-name a sa propre couleur de remplissage
-   (voir .dashboard-space-current-badge) : sans la réaffirmer ici, il hériterait du
-   -webkit-text-fill-color transparent du parent et deviendrait invisible. */
-[data-theme="light"] .dashboard-space-card.is-current .dashboard-space-current-badge {
-  -webkit-text-fill-color: #fff;
 }
 
 /* Icônes (avatar personnel, symboles de la ligne "N plans · date") en dégradé — stroke
@@ -1727,24 +1575,7 @@
   font-size: 0.74rem;
   line-height: 1.35;
   color: var(--color-text-muted, #9ca3af);
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
   white-space: normal;
-}
-
-[data-theme="light"] .dashboard-space-summary {
-  color: #fff;
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
-}
-
-/* Carte ACTUELLE : la phrase-résumé rejoint le dégradé du nom/de la ligne "date" plutôt
-   que le blanc uni des autres cartes — cohérent avec .dashboard-space-name/.dashboard-space-meta
-   ci-dessus (fond blanc conservé, seul le texte porte le dégradé). */
-[data-theme="light"] .dashboard-space-card.is-current .dashboard-space-summary {
-  background: var(--wordmark-gradient);
-  background-clip: text;
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  text-shadow: none;
 }
 
 /* Plus grande que les autres cartes (min-height) et texte de description qui passe à la
@@ -1771,24 +1602,6 @@
   background:
     linear-gradient(var(--color-bg-secondary, #16161d), var(--color-bg-secondary, #16161d)) padding-box,
     linear-gradient(135deg, rgba(145, 132, 217, 0.4) 0%, rgba(99, 102, 241, 0.4) 55%, rgba(6, 182, 212, 0.4) 100%) border-box;
-}
-
-@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
-  .dashboard-space-card-new {
-    background:
-      linear-gradient(rgba(20, 24, 33, 0.5), rgba(20, 24, 33, 0.5)) padding-box,
-      linear-gradient(135deg, rgba(145, 132, 217, 0.4) 0%, rgba(99, 102, 241, 0.4) 55%, rgba(6, 182, 212, 0.4) 100%) border-box;
-    backdrop-filter: blur(20px) saturate(1.3);
-    -webkit-backdrop-filter: blur(20px) saturate(1.3);
-  }
-
-  [data-theme="light"] .dashboard-space-card-new {
-    background:
-      linear-gradient(rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0.22)) padding-box,
-      linear-gradient(135deg, rgba(145, 132, 217, 0.4) 0%, rgba(99, 102, 241, 0.4) 55%, rgba(6, 182, 212, 0.4) 100%) border-box;
-    backdrop-filter: blur(20px) saturate(1.4);
-    -webkit-backdrop-filter: blur(20px) saturate(1.4);
-  }
 }
 
 /* En-tête cliquable réutilisé par "Voir tout l'historique" et "Galerie publique" — même

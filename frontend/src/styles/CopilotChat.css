@@ -626,6 +626,11 @@
   flex-shrink: 0;
 }
 
+/* Raccourcis clavier : sans objet sur un écran tactile. */
+@media (max-width: 640px) {
+  .copilot-input-hint { display: none; }
+}
+
 @media (max-width: 640px) {
   .copilot-fab span { display: none; }
   .copilot-fab { padding: 14px; bottom: 70px; }

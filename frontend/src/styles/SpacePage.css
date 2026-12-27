@@ -1,45 +1,13 @@
-/* Wrapper plein largeur (pas les 960px de la colonne de contenu) — le fond flouté doit
-   couvrir toute la page, pas juste la colonne centrée, contrairement à .space-page qui reste
-   la colonne de contenu (960px, centrée). Même procédé que les autres pages (Mon compte,
-   Paramètres...) : display:flow-root empêche le margin-top de .space-page de "remonter" par
-   collapse de marge et de décaler le fond. */
 .space-page-outer {
   position: relative;
   display: flow-root;
-}
-
-/* L'URL de l'image passe par des custom properties (--space-bg-desktop/--space-bg-mobile,
-   posées en style inline dans SpacePage.jsx) plutôt que directement en background-image
-   inline — un style inline ne peut pas contenir de media query, alors qu'une déclaration
-   CSS normale qui LIT une custom property, si. En dessous de 768px, on charge une version
-   nettement plus légère (~900px de large, ~20-27 Ko contre ~80 Ko) : inutile de faire
-   télécharger le visuel plein format à un mobile qui ne l'affichera jamais qu'en 375-430px
-   de large. */
-.space-page-bg {
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  background-image: var(--space-bg-desktop);
-  background-size: cover;
-  background-position: center;
-  /* Nette dans les deux thèmes (plus de flou/assombrissement lourd réservé au mode sombre) —
-     les cartes étant elles-mêmes translucides, l'image mérite de rester lisible en dessous. */
-  filter: brightness(0.85) saturate(1.05);
-}
-
-@media (max-width: 768px) {
-  .space-page-bg {
-    background-image: var(--space-bg-mobile);
-  }
 }
 
 .space-page {
   position: relative;
   z-index: 1;
   max-width: 960px;
-  /* Rabaissé d'un cran (même logique que DashboardHome) pour laisser voir davantage la
-     photo de fond en haut de page avant que le contenu ne démarre. */
-  margin: 4rem auto 2rem;
+  margin: 2rem auto;
   padding: 0 1.5rem 4rem;
   display: flex;
   flex-direction: column;
@@ -51,6 +19,11 @@
   align-items: flex-start;
   gap: 1rem;
   flex-wrap: wrap;
+}
+
+/* Sur téléphone, le retour a sa ligne : à côté du titre, il l'écrasait. */
+@media (max-width: 640px) {
+  .space-page-header .team-back-btn { flex-basis: 100%; }
 }
 
 .space-page-title {
@@ -98,53 +71,6 @@ img.space-page-avatar {
 .space-page-title p {
   font-size: var(--font-size-sm);
   color: var(--color-text-muted);
-}
-
-/* Titre/sous-titre et bouton retour posés à même le fond image (.space-page-bg), désormais
-   nette dans les deux thèmes — une ombre portée légère garde le contraste en mode sombre
-   (texte déjà clair par défaut) ; en mode clair, la couleur par défaut (sombre) doit aussi
-   être forcée en blanc, sinon illisible sur la photo. team-back-btn est partagé avec
-   TeamPage (sans fond image), d'où le scope .space-page-outer pour ne pas l'affecter là où
-   il n'y a pas d'image derrière. */
-.space-page-title h1,
-.space-page-title p {
-  color: #fff;
-  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
-}
-
-.space-page-outer .team-back-btn {
-  color: rgba(255, 255, 255, 0.85);
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
-}
-
-.space-page-outer .team-back-btn:hover {
-  color: #fff;
-}
-
-/* text-shadow ne s'applique qu'aux glyphes de texte, pas à la flèche SVG (IconArrowLeft) —
-   même limitation que les icônes des cartes du dashboard plus bas, corrigée pareil via
-   drop-shadow sur le svg lui-même. */
-.space-page-outer .team-back-btn svg {
-  filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.45));
-}
-
-[data-theme="light"] .space-page-title h1,
-[data-theme="light"] .space-page-title p {
-  color: #fff;
-  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.55);
-}
-
-[data-theme="light"] .space-page-outer .team-back-btn {
-  color: rgba(255, 255, 255, 0.85);
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
-}
-
-[data-theme="light"] .space-page-outer .team-back-btn svg {
-  filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.5));
-}
-
-[data-theme="light"] .space-page-outer .team-back-btn:hover {
-  color: #fff;
 }
 
 .space-page-settings-btn {
@@ -251,217 +177,6 @@ img.space-page-avatar {
   margin-bottom: 0.15rem;
 }
 
-/* Effet "verre dépoli" plutôt qu'un fond opaque ou une transparence brute : la carte reste
-   translucide (on devine le fond de la page derrière, cohérent avec le reste de la page)
-   mais applique SON PROPRE flou (backdrop-filter) — la photo de fond, déjà nette à cet
-   endroit, ressort comme un doux voile de couleur plutôt qu'un fragment d'image reconnaissable
-   qui distrait. Chaque carte a son highlight en haut (comme un reflet de verre) et une bordure
-   teintée assortie. Repli en fond opaque pour les navigateurs sans backdrop-filter. */
-.space-dashboard-tile-violet,
-.space-dashboard-tile-blue,
-.space-dashboard-tile-cyan,
-.space-dashboard-tile-white {
-  position: relative;
-  /* PAS overflow:hidden ici : ça coupait aussi le tooltip des avatars de présence (voir
-     .avatar-tooltip::after, positionné en absolute au-dessus de la carte). Le calque de
-     verre (::before) porte son propre border-radius juste en dessous pour rester arrondi
-     sans avoir besoin de faire clipper toute la carte. */
-  /* Repli opaque : sans backdrop-filter, laisser passer le fond de page tel quel serait
-     illisible (pas de flou pour l'adoucir) — seul le ::before (tinté) resterait visible. */
-  background: var(--color-dashboard, var(--color-bg-secondary));
-}
-
-@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
-  .space-dashboard-tile-violet,
-  .space-dashboard-tile-blue,
-  .space-dashboard-tile-cyan,
-  .space-dashboard-tile-white {
-    /* Transparent ICI : c'est ce qui laisse backdrop-filter voir (et flouter) le fond de
-       page à travers la carte — un fond opaque sur l'élément lui-même annulerait l'effet
-       (rien à flouter/composer, backdrop-filter n'agit que sur ce qui est déjà transparent). */
-    background: transparent;
-    backdrop-filter: blur(22px) saturate(1.5);
-    -webkit-backdrop-filter: blur(22px) saturate(1.5);
-  }
-}
-
-.space-dashboard-tile-violet::before,
-.space-dashboard-tile-blue::before,
-.space-dashboard-tile-cyan::before,
-.space-dashboard-tile-white::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  pointer-events: none;
-  border-radius: inherit;
-  /* Teinte plate et uniforme plutôt qu'un reflet diagonal façon verre — ce dernier créait
-     un triangle de lumière visible dans le coin haut-gauche de la carte (retour utilisateur,
-     capture à l'appui) ; la carte doit rester un bloc "carré" bien net. */
-  background: var(--tile-tint);
-}
-
-/* Le contenu de la carte doit passer au-dessus du calque ::before. */
-.space-dashboard-tile-violet > *,
-.space-dashboard-tile-blue > *,
-.space-dashboard-tile-cyan > *,
-.space-dashboard-tile-white > * {
-  position: relative;
-  z-index: 1;
-}
-
-.space-dashboard-tile-violet {
-  --tile-tint: rgba(145, 132, 217, 0.4);
-  border-color: rgba(145, 132, 217, 0.4);
-}
-.space-dashboard-tile-violet .space-dashboard-icon { color: #9184d9; }
-
-.space-dashboard-tile-blue {
-  --tile-tint: rgba(99, 102, 241, 0.4);
-  border-color: rgba(99, 102, 241, 0.4);
-}
-.space-dashboard-tile-blue .space-dashboard-icon { color: #6366f1; }
-
-.space-dashboard-tile-cyan {
-  --tile-tint: rgba(6, 182, 212, 0.4);
-  border-color: rgba(6, 182, 212, 0.4);
-}
-.space-dashboard-tile-cyan .space-dashboard-icon { color: #06b6d4; }
-
-.space-dashboard-tile-white {
-  --tile-tint: rgba(255, 255, 255, 0.3);
-  border-color: rgba(255, 255, 255, 0.35);
-}
-.space-dashboard-tile-white .space-dashboard-icon { color: #fff; }
-
-/* Les 4 cartes verre dépoli gardent leurs teintes vives dans les deux thèmes (voir plus
-   haut) — le texte par défaut (--color-text-primary/muted) y devient illisible, forcé en
-   blanc avec une ombre portée douce pour rester lisible même sur la carte "blanche"
-   (tile-white), la plus claire des quatre. Anciennement réservé au mode clair : la photo de
-   fond du mode sombre étant désormais nette elle aussi (plus de flou/assombrissement lourd),
-   les mêmes teintes vives et pastel y ressortent tout autant et posaient le même problème
-   de contraste. La grande carte "Plans partagés" en dessous passe en verre gris clair
-   plutôt que blanc opaque en mode clair, et le fond de page y redevient net. */
-.space-dashboard-value,
-.space-dashboard-label {
-  color: #fff;
-  /* Ombre plus marquée que la première passe : sur la carte violette (la plus claire des
-     quatre teintes), un blanc avec une ombre trop légère se fondait dans le fond pastel
-     au lieu de ressortir nettement comme sur les cartes bleue/cyan, plus sombres. */
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5), 0 1px 8px rgba(0, 0, 0, 0.35);
-}
-
-/* Icônes en blanc uni sur les 4 cartes dans les deux thèmes — la couleur de la teinte de
-   fond suffit déjà à distinguer chaque carte, l'icône colorée en plus faisait double emploi
-   et ressortait mal sur les teintes claires (violet, blanc). */
-.space-dashboard-icon,
-.space-dashboard-tile-violet .space-dashboard-icon,
-.space-dashboard-tile-blue .space-dashboard-icon,
-.space-dashboard-tile-cyan .space-dashboard-icon,
-.space-dashboard-tile-white .space-dashboard-icon {
-  color: #fff;
-  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.35));
-}
-
-/* Grande carte "Plans partagés" (verre gris clair, voir plus haut). Le TITRE de section
-   ("Plans partagés" + son icône) est posé directement sur le verre teinté (fond variable
-   selon ce qui est flouté derrière) — oublié dans la première passe, forcé en blanc avec
-   ombre portée comme les 4 cartes du dashboard. Le CONTENU de la liste (nom du plan,
-   métadonnées) reste sombre : chaque ligne a sa propre boîte à fond clair quasi opaque
-   (.account-list-item), pas le verre translucide de la carte englobante — du blanc y
-   serait illisible. */
-[data-theme="light"] .space-page-section.card .space-page-section-head h3 {
-  color: #fff;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5), 0 1px 8px rgba(0, 0, 0, 0.35);
-}
-
-[data-theme="light"] .space-page-section.card .space-page-section-head h3 svg {
-  color: #fff;
-  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.35));
-}
-
-/* Espace personnel (Derniers plans actifs / Mes plans / Ma galerie / Mes brouillons) :
-   ces quatre cartes utilisent aussi .space-page-section.card mais avec des structures de
-   texte différentes de "Plans partagés" — un <h3> hors de .space-page-section-head pour
-   les liens "Mes plans"/"Ma galerie" (space-page-gallery-link), une description <p> sous
-   chaque titre, et les états vides (.account-empty, .space-page-plain-note) posés
-   directement sur le verre plutôt que dans une boîte à part. Tout ça était resté sombre,
-   donc peu lisible sur le fond variable du verre — même traitement blanc + ombre que le
-   reste. .account-empty avait même été mis en sombre par erreur dans le correctif
-   précédent : c'est un texte d'état vide sur le verre, pas une ligne de liste comme
-   .account-list-item, donc ça doit être blanc comme le reste, pas sombre. */
-[data-theme="light"] .space-page-gallery-link h3,
-[data-theme="light"] .space-page-gallery-link p,
-[data-theme="light"] .space-page-section.card > p,
-[data-theme="light"] .account-empty,
-[data-theme="light"] .space-page-plain-note {
-  color: #fff;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5), 0 1px 8px rgba(0, 0, 0, 0.35);
-}
-
-[data-theme="light"] .space-page-gallery-link svg,
-[data-theme="light"] .space-page-icon-accent svg {
-  color: #fff;
-  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.35));
-}
-
-/* Le contenu de chaque LIGNE de plan/brouillon (nom, métadonnées) reste sombre : chaque
-   ligne a sa propre boîte à fond clair quasi opaque (.account-list-item), pas le verre
-   translucide de la carte englobante — du blanc y serait illisible. */
-[data-theme="light"] .space-page-section.card .account-list-item-name {
-  color: #16171d;
-}
-
-[data-theme="light"] .space-page-section.card .account-list-item-meta {
-  color: #464852;
-}
-
-/* Mode sombre : même verre dépoli que le mode clair ci-dessus, tinte sombre plutôt que
-   grise (la photo de fond est déjà assombrie/floutée derrière en mode sombre, contrairement
-   au mode clair où elle reste nette). Le texte par défaut (--color-text-primary) est déjà
-   clair en mode sombre — une ombre portée légère est ajoutée plus bas pour garder le
-   contraste quelle que soit la zone de la photo qui transparaît (accessibilité). */
-.space-page-section.card {
-  background: rgba(15, 20, 28, 0.45);
-  border-color: rgba(255, 255, 255, 0.12);
-}
-
-[data-theme="light"] .space-page-section.card {
-  background: rgba(120, 120, 135, 0.16);
-  border-color: rgba(255, 255, 255, 0.35);
-}
-
-@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
-  .space-page-section.card {
-    backdrop-filter: blur(20px) saturate(1.3);
-    -webkit-backdrop-filter: blur(20px) saturate(1.3);
-  }
-
-  [data-theme="light"] .space-page-section.card {
-    backdrop-filter: blur(20px) saturate(1.3);
-    -webkit-backdrop-filter: blur(20px) saturate(1.3);
-  }
-}
-
-.space-page-section.card .space-page-section-head h3,
-.space-page-gallery-link h3,
-.space-page-gallery-link p,
-.space-page-section.card > p,
-.account-empty,
-.space-page-plain-note {
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
-}
-
-.space-page-section.card .space-page-section-head h3 svg,
-.space-page-gallery-link svg,
-.space-page-icon-accent svg {
-  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.3));
-}
-
-[data-theme="light"] .space-page-bg {
-  filter: brightness(0.98) saturate(1.05);
-}
-
 .space-dashboard-value {
   font-size: 1.4rem;
   font-weight: 700;
@@ -532,18 +247,10 @@ img.space-page-avatar {
   opacity: 0.75;
 }
 
-/* La tuile "Budget cumulé" est un <button> : sans cette règle, "Détails en cliquant"
-   hérite de la couleur de texte par défaut du navigateur pour un bouton (sombre en clair)
-   au lieu du blanc appliqué à .space-dashboard-value/.space-dashboard-label juste
-   au-dessus — illisible sur le fond cyan en thème clair (retour utilisateur, capture à
-   l'appui). */
-.space-dashboard-tile-cta {
-  color: #fff;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5), 0 1px 8px rgba(0, 0, 0, 0.35);
-}
-
 .space-page-section-head {
   display: flex;
+  /* Le bouton passe à la ligne quand il prend toute la largeur (écrans étroits). */
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
@@ -574,15 +281,6 @@ img.space-page-avatar {
   align-items: center;
   gap: 0.4rem;
   flex-shrink: 0;
-}
-
-/* .btn-primary utilise du texte sombre (--color-bg-primary) par défaut — sur la carte en
-   verre dépoli de cette page, le blanc reste plus lisible et cohérent avec le reste du
-   texte posé sur le verre. Spécificité renforcée (.btn-primary.space-page-new-btn) pour
-   l'emporter à coup sûr sur la règle générique. */
-.btn-primary.space-page-new-btn {
-  color: #fff;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
 }
 
 .space-page-see-all {
@@ -627,20 +325,6 @@ img.space-page-avatar {
   color: var(--color-text-primary);
   margin-bottom: 0.25rem;
   font-size: 1rem;
-}
-
-/* Carte "Bibliothèque de versions" (voir SpacePage.jsx) : texte et icône forcés en blanc,
-   dans les deux thèmes — demandé explicitement, contrairement aux autres cartes
-   .space-page-gallery-link ("Mes plans"/"Ma galerie") qui gardent leur icône teintée
-   accent/leur description en ton neutre. Classe dédiée pour ne pas les affecter. */
-.space-page-versions-link,
-.space-page-versions-link h3,
-.space-page-versions-link p {
-  color: #fff;
-}
-
-.space-page-versions-link svg {
-  color: #fff;
 }
 
 .space-page-gallery-link p {

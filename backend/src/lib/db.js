@@ -1,9 +1,7 @@
 // Accès D1 pour le stockage serveur des plans/brouillons/crédits par utilisateur.
 //
-// ⚠️ Le userId est actuellement fourni tel quel par le client (aucune clé secrète
-// Clerk n'est encore configurée côté Worker pour vérifier le token de session).
-// À durcir dès que CLERK_SECRET_KEY est disponible : vérifier le JWT Clerk et en
-// extraire le userId côté serveur plutôt que de faire confiance au body de la requête.
+// Le userId reçu ici a été vérifié par l'appelant (jeton de session Clerk, voir lib/auth.js),
+// de même que le droit d'accès au plan ou à l'équipe visés.
 
 function genId() {
   return crypto.randomUUID().replace(/-/g, '').slice(0, 20)
@@ -101,16 +99,17 @@ export async function upsertCopilotConversation(env, userId, planId, conversatio
 
 // Liste légère (pas les messages complets) pour peupler le panneau d'historique — titre et
 // date de dernière activité suffisent à identifier un fil avant de l'ouvrir.
-export async function listCopilotConversations(env, planId) {
-  const { results } = await env.DB.prepare(
-    'SELECT id, title, created_at, updated_at FROM copilot_conversations WHERE plan_id = ? ORDER BY updated_at DESC'
-  ).bind(planId).all()
+export async function listCopilotConversations(env, planId, onlyUserId = null) {
+  const query = onlyUserId
+    ? env.DB.prepare('SELECT id, title, created_at, updated_at FROM copilot_conversations WHERE plan_id = ? AND user_id = ? ORDER BY updated_at DESC').bind(planId, onlyUserId)
+    : env.DB.prepare('SELECT id, title, created_at, updated_at FROM copilot_conversations WHERE plan_id = ? ORDER BY updated_at DESC').bind(planId)
+  const { results } = await query.all()
   return results.map(row => ({ id: row.id, title: row.title, createdAt: row.created_at, updatedAt: row.updated_at }))
 }
 
 export async function getCopilotConversation(env, id) {
-  const row = await env.DB.prepare('SELECT plan_id, title, messages FROM copilot_conversations WHERE id = ?').bind(id).first()
-  return row ? { planId: row.plan_id, title: row.title, messages: JSON.parse(row.messages) } : null
+  const row = await env.DB.prepare('SELECT plan_id, user_id, title, messages FROM copilot_conversations WHERE id = ?').bind(id).first()
+  return row ? { planId: row.plan_id, userId: row.user_id, title: row.title, messages: JSON.parse(row.messages) } : null
 }
 
 export async function deleteCopilotConversation(env, userId, id) {
@@ -172,10 +171,7 @@ export async function getRecentComments(env, userId, teamIds = []) {
 }
 
 // Un plan personnel ne peut être supprimé que par son propriétaire (user_id). Un plan
-// d'équipe peut l'être par n'importe quel membre actuel de l'équipe (team_id) — la
-// vérification de rôle plus fine (ex: réserver aux admins) se fait côté route API, qui
-// reçoit le rôle envoyé par le client (même modèle de confiance que le reste de l'app,
-// voir la note en tête de fichier sur l'absence de vérification JWT serveur).
+// d'équipe ne l'est que par un admin de l'équipe (team_id), vérifié par la route API.
 // Renvoie le nombre de lignes réellement supprimées de `plans` — un appelant scopé sur le
 // mauvais espace (ex. teamId ne correspondant pas à celui du plan) ne matchait jusqu'ici
 // aucune ligne mais recevait quand même {ok:true} côté route, un échec invisible identique
@@ -192,8 +188,12 @@ export async function deletePlan(env, userId, id, teamId) {
   }
   // plan_versions et copilot_conversations n'ont pas de contrainte FK (D1/SQLite) —
   // nettoyage explicite pour ne pas laisser d'instantanés/fils orphelins d'un plan supprimé.
-  await env.DB.prepare('DELETE FROM plan_versions WHERE plan_id = ?').bind(id).run()
-  await env.DB.prepare('DELETE FROM copilot_conversations WHERE plan_id = ?').bind(id).run()
+  // Seulement si le plan a bien été supprimé : sinon l'identifiant d'un plan d'autrui
+  // suffisait à effacer ses versions et ses conversations.
+  if (changes > 0) {
+    await env.DB.prepare('DELETE FROM plan_versions WHERE plan_id = ?').bind(id).run()
+    await env.DB.prepare('DELETE FROM copilot_conversations WHERE plan_id = ?').bind(id).run()
+  }
   return changes > 0
 }
 
@@ -243,11 +243,14 @@ export async function listDrafts(env, userId) {
 export async function upsertDraft(env, userId, draft) {
   const id = draft.id || genId()
   const now = new Date().toISOString()
-  await env.DB.prepare(
+  const result = await env.DB.prepare(
     `INSERT INTO drafts (id, user_id, name, data, created_at, updated_at)
      VALUES (?, ?, ?, ?, ?, ?)
-     ON CONFLICT(id) DO UPDATE SET name = excluded.name, data = excluded.data, updated_at = excluded.updated_at`
+     ON CONFLICT(id) DO UPDATE SET name = excluded.name, data = excluded.data, updated_at = excluded.updated_at
+     WHERE drafts.user_id = excluded.user_id`
   ).bind(id, userId, draft.name || null, JSON.stringify(draft.data), now, now).run()
+  // Aucune ligne écrite : cet identifiant est celui du brouillon de quelqu'un d'autre.
+  if (!result.meta?.changes) return null
   return { id, name: draft.name, data: draft.data, savedAt: now, updatedAt: now }
 }
 
@@ -262,6 +265,13 @@ export async function createShare(env, planId) {
     'INSERT INTO shares (id, plan_id, expires_at) VALUES (?, ?, ?)'
   ).bind(id, planId, expiresAt).run()
   return id
+}
+
+// Plan désigné par un lien encore valable, sans compter une consultation (accès au flux de
+// collaboration, redemandé à chaque reconnexion).
+export async function getSharePlanId(env, shareId) {
+  const share = await env.DB.prepare('SELECT plan_id, expires_at FROM shares WHERE id = ?').bind(shareId).first()
+  return share && new Date(share.expires_at) >= new Date() ? share.plan_id : null
 }
 
 export async function resolveShare(env, shareId) {

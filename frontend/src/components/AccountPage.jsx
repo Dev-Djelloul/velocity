@@ -1,9 +1,11 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useRef } from 'react'
 import { t } from '../lib/i18n'
 import { useUser, useAuth, useTeam, isMockAuth, useOpenSecurity, useAuthProvider } from '../lib/auth'
 import { deletePlan, movePlanToTeam, fetchAllPlansAggregated, getAllPlans, toggleFavorite } from '../lib/planStorage'
-import { FREE_PLAN_LIMIT, getUsedCredits, isPro, remainingCredits } from '../lib/creditTracker'
-import { createCheckoutSession, isServerConfigured } from '../lib/serverStorage'
+import { FREE_PLAN_LIMIT, getUsedCredits, isPro, remainingCredits, syncCreditsFromServer } from '../lib/creditTracker'
+import { isServerConfigured } from '../lib/serverStorage'
+import CheckoutModal from './CheckoutModal'
+import SubscriptionSection from './SubscriptionSection'
 import { formatFullDateTime } from '../lib/dateFormat'
 import { getPersonalSpace } from '../lib/personalSpace'
 import { useBodyScrollLock } from '../hooks/useBodyScrollLock'
@@ -26,7 +28,6 @@ import '../styles/SpacePage.css'
 
 // Asset statique servi tel quel depuis public/ (généré par IA, pas de traitement Vite
 // nécessaire) plutôt qu'importé depuis src/assets comme les photos de marque.
-const ACCOUNT_BACKGROUND = '/assets/ai-images/cinematic-photo-of-a-focused-tech-founder-working-.png'
 
 export default function AccountPage({ lang, onBack, onLoadPlan, onCreateTeam, pendingAction, onConsumeAction }) {
   const { user } = useUser()
@@ -39,8 +40,7 @@ export default function AccountPage({ lang, onBack, onLoadPlan, onCreateTeam, pe
   const [showUpgrade, setShowUpgrade] = useState(false)
   const [showContact, setShowContact] = useState(false)
   const [showAvatarPicker, setShowAvatarPicker] = useState(false)
-  const [checkoutLoading, setCheckoutLoading] = useState(false)
-  const [checkoutError, setCheckoutError] = useState(false)
+  const [checkoutInterval, setCheckoutInterval] = useState(null)
   const [deletePlanTarget, setDeletePlanTarget] = useState(null)
   const [deletePlanFailed, setDeletePlanFailed] = useState(false)
   const [movePlanTarget, setMovePlanTarget] = useState(null)
@@ -69,12 +69,16 @@ export default function AccountPage({ lang, onBack, onLoadPlan, onCreateTeam, pe
   // gratuits atteinte") — ouvrir directement la modal Pro, ou défiler jusqu'à la liste des
   // plans, plutôt que de systématiquement atterrir en haut de la page (illisible : il
   // fallait scroller soi-même pour comprendre où était passé le crédit consommé).
+  // Un seul défilement programmé à la fois : deux « smooth » identiques rapprochés
+  // s'annulent dans Chrome, et la page restait en haut.
+  const scrollTimer = useRef(null)
   useEffect(() => {
     if (!pendingAction) return
     if (pendingAction === 'upgrade') {
       setShowUpgrade(true)
     } else if (pendingAction === 'plans') {
-      setTimeout(() => {
+      clearTimeout(scrollTimer.current)
+      scrollTimer.current = setTimeout(() => {
         document.getElementById('account-plans')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
       }, 80)
     }
@@ -106,16 +110,9 @@ export default function AccountPage({ lang, onBack, onLoadPlan, onCreateTeam, pe
     refreshPlans()
   }
 
-  const startCheckout = async (interval) => {
-    setCheckoutLoading(true)
-    setCheckoutError(false)
-    const result = await createCheckoutSession(userId, user?.primaryEmailAddress?.emailAddress, interval)
-    if (result?.url) {
-      window.location.href = result.url
-      return
-    }
-    setCheckoutLoading(false)
-    setCheckoutError(true)
+  const startCheckout = (interval) => {
+    setShowUpgrade(false)
+    setCheckoutInterval(interval)
   }
 
   const used = getUsedCredits(userId)
@@ -158,7 +155,6 @@ export default function AccountPage({ lang, onBack, onLoadPlan, onCreateTeam, pe
 
   return (
     <div className="account-page-outer">
-      <div className="account-page-bg" style={{ backgroundImage: `url(${ACCOUNT_BACKGROUND})` }} aria-hidden="true" />
       <div className="account-page account-page-inner">
       <button className="account-back-btn" onClick={onBack}>
         <IconArrowLeft width={16} height={16} /> {t(lang, 'account.backToApp')}
@@ -291,6 +287,8 @@ export default function AccountPage({ lang, onBack, onLoadPlan, onCreateTeam, pe
         )}
       </div>
 
+      <SubscriptionSection lang={lang} onChanged={() => syncCreditsFromServer(userId).then(refreshPlans)} />
+
       <ExportBrandingSection lang={lang} userId={userId} isPro={pro} onRequestUpgrade={() => setShowUpgrade(true)} />
 
       <PrivacySection lang={lang} userId={userId} />
@@ -313,18 +311,20 @@ export default function AccountPage({ lang, onBack, onLoadPlan, onCreateTeam, pe
             <p className="pricing-modal-v2-subtitle">{t(lang, 'account.upgradeBody')}</p>
 
             {!isServerConfigured && <p className="upgrade-note pricing-modal-v2-note">{t(lang, 'account.upgradeNote')}</p>}
-            {checkoutError && <p className="upgrade-note pricing-modal-v2-note">{t(lang, 'account.upgradeError')}</p>}
 
             <PricingCards
               lang={lang}
               currentTierId={pro ? 'pro' : 'free'}
-              proLoading={checkoutLoading || !isServerConfigured}
+              proLoading={false}
+              proUnavailable={!isServerConfigured}
               onSelectPro={startCheckout}
               onSelectEnterprise={() => { setShowUpgrade(false); setShowContact(true) }}
             />
           </div>
         </div>
       )}
+
+      {checkoutInterval && <CheckoutModal lang={lang} interval={checkoutInterval} onClose={() => setCheckoutInterval(null)} />}
 
       {showContact && <ContactModal lang={lang} onClose={() => setShowContact(false)} />}
 

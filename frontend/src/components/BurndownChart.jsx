@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { t } from '../lib/i18n'
+import { useChartWidth } from '../lib/useChartWidth'
 import { IconTrendingUp } from './Icons'
 import '../styles/BurndownChart.css'
 
@@ -65,8 +66,8 @@ function buildSeries(sprints, generatedAt, scope) {
   return { totalDays, totalEffort, ideal, actual, start, daysElapsed }
 }
 
-function scales(totalDays, maxEffort) {
-  const w = CHART_W - PAD.left - PAD.right
+function scales(totalDays, maxEffort, width) {
+  const w = width - PAD.left - PAD.right
   const h = CHART_H - PAD.top - PAD.bottom
   return {
     x: (day) => PAD.left + (day / totalDays) * w,
@@ -89,6 +90,7 @@ function areaPath(points, sc) {
 
 export default function BurndownChart({ roadmap, lang, generatedAt }) {
   const [scope, setScope] = useState('all')
+  const [chartRef, chartW] = useChartWidth(CHART_W)
   if (!roadmap?.sprints?.length) return null
 
   const { sprints } = roadmap
@@ -97,7 +99,7 @@ export default function BurndownChart({ roadmap, lang, generatedAt }) {
 
   const { totalDays, totalEffort, ideal, actual, start, daysElapsed } = series
   const maxEffort = Math.max(totalEffort, ideal[0]?.value || 0, 1)
-  const sc = scales(totalDays, maxEffort)
+  const sc = scales(totalDays, maxEffort, chartW)
   const idealPath = linePath(ideal, sc)
   const actualPath = linePath(actual, sc)
   const actualArea = areaPath(actual, sc)
@@ -109,8 +111,8 @@ export default function BurndownChart({ roadmap, lang, generatedAt }) {
   const onTrack = gap >= 0
   const daysLeft = Math.max(0, Math.ceil(totalDays - lastActual.day))
 
-  // Repères de dates sur l'axe X (5 max, jamais d'abstraction "jour N" seul).
-  const tickCount = Math.min(5, totalDays + 1)
+  // Repères de dates sur l'axe X (5 max, 3 sur petit écran, jamais d'abstraction "jour N" seul).
+  const tickCount = Math.min(chartW < 440 ? 3 : 5, totalDays + 1)
   const tickDays = Array.from({ length: tickCount }, (_, i) => Math.round((totalDays * i) / Math.max(1, tickCount - 1)))
   const dateAt = (day) => new Date(start.getTime() + day * 86400000)
 
@@ -147,17 +149,18 @@ export default function BurndownChart({ roadmap, lang, generatedAt }) {
         </div>
       </div>
 
-      <svg viewBox={`0 0 ${CHART_W} ${CHART_H}`} className="burndown-svg" preserveAspectRatio="xMidYMid meet">
+      <div ref={chartRef}>
+      <svg viewBox={`0 0 ${chartW} ${CHART_H}`} className="burndown-svg" preserveAspectRatio="xMidYMid meet">
         {[0.25, 0.5, 0.75].map(f => (
-          <line key={f} x1={PAD.left} x2={CHART_W - PAD.right} y1={sc.y(maxEffort * f)} y2={sc.y(maxEffort * f)} className="burndown-gridline" />
+          <line key={f} x1={PAD.left} x2={chartW - PAD.right} y1={sc.y(maxEffort * f)} y2={sc.y(maxEffort * f)} className="burndown-gridline" />
         ))}
         <line x1={PAD.left} y1={PAD.top} x2={PAD.left} y2={CHART_H - PAD.bottom} className="burndown-axis" />
-        <line x1={PAD.left} y1={CHART_H - PAD.bottom} x2={CHART_W - PAD.right} y2={CHART_H - PAD.bottom} className="burndown-axis" />
+        <line x1={PAD.left} y1={CHART_H - PAD.bottom} x2={chartW - PAD.right} y2={CHART_H - PAD.bottom} className="burndown-axis" />
         <text x={PAD.left - 8} y={PAD.top + 4} textAnchor="end" className="burndown-axis-label">{Math.round(maxEffort)}</text>
         <text x={PAD.left - 8} y={CHART_H - PAD.bottom} textAnchor="end" className="burndown-axis-label">0</text>
 
-        {tickDays.map(day => (
-          <text key={day} x={sc.x(day)} y={CHART_H - PAD.bottom + 16} textAnchor="middle" className="burndown-axis-label">
+        {tickDays.map((day, i) => (
+          <text key={day} x={sc.x(day)} y={CHART_H - PAD.bottom + 16} textAnchor={i === tickDays.length - 1 ? 'end' : 'middle'} className="burndown-axis-label">
             {formatShort(dateAt(day), lang)}
           </text>
         ))}
@@ -188,6 +191,7 @@ export default function BurndownChart({ roadmap, lang, generatedAt }) {
           <text x="-25" y="2" textAnchor="middle">{t(lang, 'burndown.finish')}</text>
         </g>
       </svg>
+      </div>
 
       <div className="burndown-legend">
         <span className="burndown-legend-item"><i className="burndown-swatch ideal" /> {t(lang, 'burndown.ideal')}</span>

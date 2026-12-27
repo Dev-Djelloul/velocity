@@ -6,10 +6,13 @@ import { BUDGET } from '../lib/generator/budgetTiers'
 import { generatePersona, classifyProduct, classificationLabel } from '../lib/engine'
 import { generatePlanWithAI } from '../lib/ai/client'
 import { recordUsage } from '../lib/ai/usageTracker'
+import { takeAiCall, takeFreePlan } from '../lib/quota'
+import { sendRenewalNotices } from '../lib/billing'
 import { AGENT_RUNNERS } from '../lib/ai/agentClient'
 import { generateVeilleWithAI } from '../lib/ai/veilleClient'
 import * as db from '../lib/db'
 import { handleApi, CORS_HEADERS } from './api'
+import { AuthError, authenticate, collabAccess } from '../lib/auth'
 import { sendEmail, agentDoneEmail, inactivityReminderEmail, veilleUpdateEmail, weeklyDigestEmail, extractHighlights, AGENT_TYPE_LABELS, feedNotificationContent } from '../lib/email/resendClient'
 import { sendSlackMessage, agentDoneSlackMessage, inactivityReminderSlackMessage, veilleUpdateSlackMessage, weeklyDigestSlackMessage } from '../lib/slack/slackClient'
 import { triggerWebhooks } from '../lib/webhooks/webhookClient'
@@ -263,6 +266,7 @@ export default {
       await sendWeeklyDigests(env)
       return
     }
+    await sendRenewalNotices(env).catch(e => console.log(`[billing] renewal notices error: ${e.message}`))
     await sendInactivityReminders(env)
   },
 
@@ -291,10 +295,26 @@ export default {
     if (url.pathname.startsWith('/collab/')) {
       const planId = url.pathname.slice('/collab/'.length)
       if (!planId) return new Response('planId required', { status: 400 })
+      let access
+      try {
+        access = await collabAccess(request, env, url, planId, db.getSharePlanId)
+      } catch (e) {
+        if (!(e instanceof AuthError)) throw e
+        return new Response(e.code, { status: e.status })
+      }
+      if (!access) return new Response('forbidden', { status: 403 })
       const roomUrl = new URL(request.url)
+      roomUrl.searchParams.delete('share')
       roomUrl.searchParams.set('planId', planId)
       const id = env.PLAN_COLLAB.idFromName(planId)
-      return env.PLAN_COLLAB.get(id).fetch(new Request(roomUrl, request))
+      // La salle n'est joignable que par ce Worker : elle se fie à ces en-têtes, toujours
+      // réécrits ici. Le jeton, lui, ne va pas plus loin.
+      const forwarded = new Request(roomUrl, request)
+      forwarded.headers.set('x-collab-user', access.userId || '')
+      forwarded.headers.set('x-collab-mode', access.mode)
+      forwarded.headers.set('x-collab-share', access.share || '')
+      if (forwarded.headers.has('Sec-WebSocket-Protocol')) forwarded.headers.set('Sec-WebSocket-Protocol', 'velocity')
+      return env.PLAN_COLLAB.get(id).fetch(forwarded)
     }
 
     if (url.pathname !== '/' && url.pathname !== '') {
@@ -310,8 +330,18 @@ export default {
     }
 
     try {
+      // La génération appelle l'IA (payante) : réservée aux personnes connectées, dans la
+      // limite de leur offre.
+      const auth = await authenticate(request, env)
       const data = await request.json()
       const lang = data.language || 'fr'
+
+      const { isPro } = await db.getCredits(env, auth.userId)
+      const scope = await takeAiCall(env, auth.userId, isPro)
+      if (scope) return new Response(JSON.stringify({ error: 'ai_quota', scope }), { status: 429, headers: CORS_HEADERS })
+      if (!isPro && !(await takeFreePlan(env, auth.userId))) {
+        return new Response(JSON.stringify({ error: 'plan_quota' }), { status: 402, headers: CORS_HEADERS })
+      }
 
       // L'IA est le chemin par défaut ; le moteur à règles est le filet de sécurité
       // (clé API absente, erreur réseau, timeout, sortie invalide).
@@ -360,7 +390,7 @@ export default {
       }), { headers: CORS_HEADERS })
     } catch (error) {
       return new Response(JSON.stringify({ error: error.message }), {
-        status: 400,
+        status: error instanceof AuthError ? error.status : 400,
         headers: CORS_HEADERS
       })
     }

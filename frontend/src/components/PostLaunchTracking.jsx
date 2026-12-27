@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { t } from '../lib/i18n'
+import { useChartWidth } from '../lib/useChartWidth'
 import { IconTrendingUp, IconPlus, IconChevronUp, IconChevronDown, IconCheckCircle, IconX, IconPencil } from './Icons'
 import '../styles/PostLaunchTracking.css'
 
@@ -12,8 +13,8 @@ function todayStr() {
   return new Date().toISOString().slice(0, 10)
 }
 
-function scales(minX, maxX, maxY) {
-  const w = CHART_W - PAD.left - PAD.right
+function scales(minX, maxX, maxY, width) {
+  const w = width - PAD.left - PAD.right
   const h = CHART_H - PAD.top - PAD.bottom
   const spanX = Math.max(1, maxX - minX)
   return {
@@ -34,6 +35,9 @@ function areaPath(points, sc) {
   const last = sc.x(points[points.length - 1].t)
   return `${linePath(points, sc)} L ${last.toFixed(1)} ${baseline.toFixed(1)} L ${first.toFixed(1)} ${baseline.toFixed(1)} Z`
 }
+
+// Date saisie (AAAA-MM-JJ) lue en heure locale, sinon elle peut s'afficher la veille.
+const formatDay = (day, lang) => formatShortDate(new Date(`${day}T00:00:00`).getTime(), lang)
 
 // Régression linéaire (moindres carrés) sur (jours depuis lancement, valeur) — sert à la
 // fois pour la tendance hebdo affichée et pour projeter la date d'atteinte de l'objectif.
@@ -69,6 +73,7 @@ export default function PostLaunchTracking({ plan, lang, onMetricsChange, onLaun
   const [isEditingLaunchDate, setIsEditingLaunchDate] = useState(false)
   const [tempLaunchDate, setTempLaunchDate] = useState(launchDateStr)
   const [showHistory, setShowHistory] = useState(false)
+  const [chartRef, chartW] = useChartWidth(CHART_W)
 
   if (!kpis.length) return null
   const kpi = kpis[selectedKpi] || kpis[0]
@@ -104,7 +109,7 @@ export default function PostLaunchTracking({ plan, lang, onMetricsChange, onLaun
   const maxT = times.length ? Math.max(...times, Date.now()) : Date.now()
   const maxY = Math.max(target || 0, ...history.map(h => h.value), 1)
 
-  const sc = scales(minT, maxT, maxY)
+  const sc = scales(minT, maxT, maxY, chartW)
   const actualPoints = history.map(h => ({ t: new Date(h.date).getTime(), v: h.value }))
   const actualLine = linePath(actualPoints, sc)
   const actualArea = areaPath(actualPoints, sc)
@@ -169,7 +174,7 @@ export default function PostLaunchTracking({ plan, lang, onMetricsChange, onLaun
           ) : (
             <div className="tracking-launch-date-display">
               <span className="tracking-launch-label">{t(lang, 'tracking.launchLabel')}</span>
-              <span className="tracking-launch-value">{launchDateStr}</span>
+              <span className="tracking-launch-value">{formatDay(launchDateStr, lang)}</span>
               <button className="btn-sm" onClick={() => setIsEditingLaunchDate(true)} title={t(lang, 'tracking.editLaunchDate')}><IconPencil width={12} height={12} /></button>
             </div>
           )}
@@ -237,12 +242,13 @@ export default function PostLaunchTracking({ plan, lang, onMetricsChange, onLaun
 
       {history.length > 0 ? (
         <>
-          <svg viewBox={`0 0 ${CHART_W} ${CHART_H}`} className="tracking-svg" preserveAspectRatio="xMidYMid meet">
+          <div ref={chartRef}>
+          <svg viewBox={`0 0 ${chartW} ${CHART_H}`} className="tracking-svg" preserveAspectRatio="xMidYMid meet">
             {[0.25, 0.5, 0.75].map(f => (
-              <line key={f} x1={PAD.left} x2={CHART_W - PAD.right} y1={sc.y(maxY * f)} y2={sc.y(maxY * f)} className="tracking-gridline" />
+              <line key={f} x1={PAD.left} x2={chartW - PAD.right} y1={sc.y(maxY * f)} y2={sc.y(maxY * f)} className="tracking-gridline" />
             ))}
             <line x1={PAD.left} y1={PAD.top} x2={PAD.left} y2={CHART_H - PAD.bottom} className="tracking-axis" />
-            <line x1={PAD.left} y1={CHART_H - PAD.bottom} x2={CHART_W - PAD.right} y2={CHART_H - PAD.bottom} className="tracking-axis" />
+            <line x1={PAD.left} y1={CHART_H - PAD.bottom} x2={chartW - PAD.right} y2={CHART_H - PAD.bottom} className="tracking-axis" />
             <text x={PAD.left - 8} y={PAD.top + 4} textAnchor="end" className="tracking-axis-label">{maxY}</text>
             <text x={PAD.left - 8} y={CHART_H - PAD.bottom} textAnchor="end" className="tracking-axis-label">0</text>
             {actualArea && <path d={actualArea} className="tracking-area-actual" stroke="none" />}
@@ -250,10 +256,11 @@ export default function PostLaunchTracking({ plan, lang, onMetricsChange, onLaun
             <path d={actualLine} className="tracking-line-actual" fill="none" />
             {history.map((h, i) => (
               <circle key={i} cx={sc.x(new Date(h.date).getTime())} cy={sc.y(h.value)} r="3.5" className={`tracking-dot ${h.note ? 'has-note' : ''}`}>
-                <title>{`${h.date} — ${h.value} ${kpi.unit}${h.note ? ` — ${h.note}` : ''}`}</title>
+                <title>{`${formatDay(h.date, lang)} — ${h.value} ${kpi.unit}${h.note ? ` — ${h.note}` : ''}`}</title>
               </circle>
             ))}
           </svg>
+          </div>
 
           <div className="tracking-legend">
             {targetLine && <span className="tracking-legend-item"><i className="tracking-swatch target" /> {t(lang, 'tracking.target')}</span>}
@@ -273,7 +280,7 @@ export default function PostLaunchTracking({ plan, lang, onMetricsChange, onLaun
             <div className="tracking-history">
               {history.slice().reverse().map((h, i) => (
                 <div key={i} className="tracking-history-row">
-                  <span>{h.date}</span>
+                  <span>{formatDay(h.date, lang)}</span>
                   <span>{h.value} {kpi.unit}</span>
                   {h.note && <span className="tracking-history-note">{h.note}</span>}
                   <button onClick={() => removeSnapshot(h)}><IconX width={12} height={12} /></button>

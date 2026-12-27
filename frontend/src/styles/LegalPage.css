@@ -50,3 +50,92 @@
     padding: 1.5rem;
   }
 }
+
+.contract-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+
+.contract-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  font-size: var(--font-size-sm);
+}
+
+.contract-form button {
+  align-self: flex-start;
+}
+
+.contract-trap {
+  position: absolute;
+  left: -9999px;
+}
+
+.subscription-actions,
+.subscription-confirm {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin-top: 0.75rem;
+}
+
+.subscription-confirm p {
+  flex-basis: 100%;
+}
+
+.checkout-modal {
+  position: relative;
+  max-width: 480px;
+  width: calc(100% - 2rem);
+  max-height: 90vh;
+  overflow-y: auto;
+  text-align: left;
+  padding: 1.5rem;
+  background: var(--color-bg-secondary);
+}
+
+.checkout-modal h3 {
+  padding-right: 2rem;
+}
+
+.checkout-consent a {
+  color: inherit;
+  text-decoration: underline;
+}
+
+.checkout-summary {
+  padding-left: 1.1rem;
+  line-height: 1.6;
+}
+
+.checkout-consent {
+  display: flex;
+  gap: 0.6rem;
+  align-items: flex-start;
+  margin: 0.75rem 0;
+  font-size: var(--font-size-sm);
+}
+
+.checkout-consent input {
+  flex: none;
+  margin-top: 0.2rem;
+}
+
+.checkout-pay {
+  width: 100%;
+}
+
+.contract-form input:not(.contract-trap) {
+  padding: 0.65rem 0.75rem;
+  border: 1px solid rgba(145, 132, 217, 0.35);
+  border-radius: var(--border-radius-sm, 6px);
+  background: var(--color-bg-tertiary);
+  color: var(--color-text-primary);
+  font: inherit;
+}
+
+.info-modal-content .account-section {
+  margin-bottom: 1.25rem;
+}

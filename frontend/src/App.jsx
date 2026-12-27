@@ -36,6 +36,7 @@ import { t } from './lib/i18n'
 import { tLanding } from './lib/landingI18n'
 import { savePlan, getAllPlans, getShareLink, duplicatePlan, setActiveUser as setPlanActiveUser, setActiveTeam as setPlanActiveTeam, setActiveCreator as setPlanActiveCreator, syncPlansFromServer, generateId } from './lib/planStorage'
 import { collectRecentComments } from './lib/notifications'
+import { notificationTarget } from './lib/notificationTarget'
 import { getReadIds } from './lib/commentReads'
 import { getPersonalSpace } from './lib/personalSpace'
 import { setActiveUser as setDraftActiveUser, syncDraftsFromServer } from './lib/draftStorage'
@@ -43,17 +44,23 @@ import { getTimezone, setTimezone as persistTimezone } from './lib/dateFormat'
 import { hasPreferencesConsent } from './lib/cookieConsent'
 import { PREFERENCES_GRANTED_EVENT } from './lib/preferenceStorage'
 import { captureAttribution } from './lib/attribution'
+import { takeOAuthTicket } from './lib/oauthReturn'
+import { authHeaders } from './lib/apiAuth'
+import { completeOAuth, reportAiQuota, AI_QUOTA_EVENT } from './lib/serverStorage'
 import { useUser, useAuth, useTeam } from './lib/auth'
 import { canGenerate, consumeCredit, remainingCredits, isPro, syncCreditsFromServer } from './lib/creditTracker'
 import { TEAM_SPACE_LIMITS } from './lib/pricingTiers'
 import NotificationBell from './components/NotificationBell'
 import TeamPresenceAvatars from './components/TeamPresenceAvatars'
 import CookieConsentBanner from './components/CookieConsentBanner'
+import LegalDocumentPage from './components/LegalDocumentPage'
+import ContractPage from './components/ContractPage'
 import AppLoader from './components/AppLoader'
 import './styles/design-system.css'
 import './styles/accessibility.css'
 import './App.css'
 
+const DIRECT_PAGES = ['privacy', 'notices', 'salesTerms', 'cancelContract', 'withdrawContract']
 const AUTH_ONLY_PAGES = ['dashboard', 'questionnaire', 'result', 'account', 'team', 'space', 'gallery', 'settings', 'notifications', 'integrations']
 
 // Chaque page "logique" de l'app (currentPage) correspond à une vraie URL, indispensable
@@ -68,6 +75,10 @@ const PAGE_TO_PATH = {
   howItWorks: '/comment-ca-marche',
   features: '/fonctionnalités',
   privacy: '/confidentialite',
+  notices: '/mentions-legales',
+  salesTerms: '/cgv',
+  cancelContract: '/resilier',
+  withdrawContract: '/retractation',
   questionnaire: '/questionnaire',
   result: '/mon-plan',
   'plan-versions': '/mon-plan/versions',
@@ -89,6 +100,10 @@ const PATH_TO_PAGE = {
   '/fonctionnalites': 'features',
   '/confidentialite': 'privacy',
   '/confidentialité': 'privacy',
+  '/mentions-legales': 'notices',
+  '/cgv': 'salesTerms',
+  '/resilier': 'cancelContract',
+  '/retractation': 'withdrawContract',
   '/connexion': 'auth',
   '/inscription': 'auth',
   '/questionnaire': 'questionnaire',
@@ -136,6 +151,7 @@ export default function App() {
   const navigate = useNavigate()
   const location = useLocation()
   const [lang, setLang] = useState(() => localStorage.getItem('plp_lang') || 'fr')
+  useEffect(() => { document.documentElement.lang = lang }, [lang])
   const [theme, setTheme] = useState(() => localStorage.getItem('plp_theme') || 'dark')
   const [timezone, setTimezone] = useState(() => getTimezone())
   const [reduceMotion, setReduceMotion] = useState(() => localStorage.getItem('plp_reduce_motion') === '1')
@@ -163,6 +179,7 @@ export default function App() {
   const [showDrafts, setShowDrafts] = useState(false)
   const [activeModal, setActiveModal] = useState(null)
   const [isSharedView, setIsSharedView] = useState(false)
+  const [sharedId, setSharedId] = useState(null)
   const [dataVersion, setDataVersion] = useState(0)
   const [authMode, setAuthMode] = useState(() => window.location.pathname === '/connexion' ? 'signin' : 'signup')
   const [authIntent, setAuthIntent] = useState(() => sessionStorage.getItem('plp_auth_intent') || null)
@@ -198,10 +215,21 @@ export default function App() {
   const [showCreateTeam, setShowCreateTeam] = useState(false)
   const [switchingSpace, setSwitchingSpace] = useState(false)
   const [creatingTeam, setCreatingTeam] = useState(false)
-  const [pendingNotificationPlanId, setPendingNotificationPlanId] = useState(null)
-  const [pendingNotificationAnchor, setPendingNotificationAnchor] = useState(null)
+  const [pendingPlan, setPendingPlan] = useState(null)
+  const [planFocus, setPlanFocus] = useState(null)
   const [newTeamName, setNewTeamName] = useState('')
   const headerMenuRef = useRef(null)
+  const headerRef = useRef(null)
+
+  // Hauteur réelle de l'en-tête (elle varie avec l'écran et la taille du texte) : la barre
+  // des sections, le sommaire et les ancres du plan s'en servent pour ne pas passer dessous.
+  useEffect(() => {
+    const header = headerRef.current
+    if (!header || !window.ResizeObserver) return
+    const observer = new ResizeObserver(() => document.documentElement.style.setProperty('--header-height', `${header.offsetHeight}px`))
+    observer.observe(header)
+    return () => observer.disconnect()
+  }, [currentPage])
 
   // Capture le canal d'acquisition (utm_*/referrer) au tout premier chargement, avant même
   // que l'utilisateur n'atteigne le formulaire d'inscription — voir lib/attribution.js.
@@ -389,6 +417,7 @@ export default function App() {
           setPlan(shared.plan)
           setJustGenerated(false)
           setIsSharedView(true)
+          setSharedId(shareId)
           setCurrentPage('result')
         }
       })()
@@ -410,18 +439,10 @@ export default function App() {
         syncDraftsFromServer(userId),
         syncCreditsFromServer(userId)
       ]).then(() => setDataVersion(v => v + 1))
-      if (pendingDemoData) {
-        loadDemoPlan(pendingDemoData)
-        setPendingDemoData(null)
-      } else if (pendingDuplicatePlan) {
-        // Repris après inscription : voir handleDuplicateReadOnlyPlan ci-dessous —
-        // dupliquer un plan partagé en lecture seule nécessite un compte.
-        const copy = duplicatePlan(pendingDuplicatePlan, lang)
-        handleLoadFromHistory(copy)
-        setPendingDuplicatePlan(null)
-      } else {
-        setCurrentPage(authIntent || 'dashboard')
-      }
+      // Une démo ou une duplication en attente est reprise plus bas, par un effet déclaré
+      // après le garde-fou de navigation : c'est lui qui a le dernier mot sur la page.
+      // Un accès direct aux pages légales (lien reçu par email, par exemple) reste dessus.
+      setCurrentPage(page => authIntent || (DIRECT_PAGES.includes(page) ? page : 'dashboard'))
       setAuthIntent(null)
       sessionStorage.removeItem('plp_auth_intent')
       window.scrollTo(0, 0)
@@ -447,10 +468,22 @@ export default function App() {
   const userDisplayName = user?.fullName || user?.firstName || null
   useEffect(() => {
     if (!isLoaded || !isSignedIn || !userId || !team.isLoaded) return
+    // Session déjà active dès le premier rendu (rechargement en mode démo) : l'effet de
+    // transition ci-dessus ne se déclenche pas, il faut donc désigner l'utilisateur ici aussi.
+    setPlanActiveUser(userId)
+    setDraftActiveUser(userId)
     setPlanActiveTeam(team.teamId, team.role, team.teamName)
     setPlanActiveCreator(userDisplayName)
     syncPlansFromServer(userId, team.teamId).then(() => setDataVersion(v => v + 1))
   }, [isLoaded, isSignedIn, userId, team.teamId, team.role, team.teamName, team.isLoaded, userDisplayName])
+
+  // Retour d'une connexion Notion/Jira/GitHub/Google Agenda : confirmée avec la session de la
+  // personne qui l'a demandée (la fenêtre d'origine suit l'état et ferme ce popup).
+  useEffect(() => {
+    if (!isLoaded || !isSignedIn) return
+    const ticket = takeOAuthTicket()
+    if (ticket) completeOAuth(ticket)
+  }, [isLoaded, isSignedIn])
 
   // Retour depuis Stripe Checkout : le webhook a normalement déjà activé le Pro
   // côté serveur, on resynchronise le cache local et on nettoie l'URL.
@@ -474,7 +507,10 @@ export default function App() {
       // après la connexion, l'effet de transition reprend cette destination.
       setCurrentPage('landing')
     }
-    if (currentPage === 'auth' && isSignedIn) {
+    // Démo ou copie en attente : l'effet de reprise (plus bas) choisit la page, aucune
+    // redirection ne doit passer après lui.
+    const resuming = Boolean(pendingDemoData || pendingDuplicatePlan)
+    if (currentPage === 'auth' && isSignedIn && !resuming) {
       // Après un retour OAuth, Clerk peut déjà avoir restauré la session au premier rendu.
       // Dans ce cas l'effet de transition signed-out -> signed-in ne s'exécute pas : on
       // reprend donc l'intention persistée ici plutôt que de forcer le tableau de bord.
@@ -490,7 +526,7 @@ export default function App() {
     // connecté, qui a son propre accueil (voir DashboardHome). Le logo du header renvoie
     // ici vers 'dashboard' quand connecté (voir plus bas), donc ce cas ne couvre que les
     // accès directs à "/" (lien externe, historique navigateur, retour arrière).
-    if (currentPage === 'landing' && isSignedIn) {
+    if (currentPage === 'landing' && isSignedIn && !resuming) {
       setCurrentPage('dashboard')
     }
   }, [currentPage, isSignedIn, isLoaded, isSharedView])
@@ -522,9 +558,19 @@ export default function App() {
       if (backendUrl) {
         const response = await fetch(backendUrl, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: await authHeaders({ 'Content-Type': 'application/json' }),
           body: JSON.stringify(payload)
         })
+        // Quota atteint : pas de générateur de secours, on l'annonce.
+        if (response.status === 402) {
+          syncCreditsFromServer(userId)
+          setShowLimitModal(true)
+          return
+        }
+        if (response.status === 429) {
+          await reportAiQuota(response, '/')
+          return
+        }
         if (!response.ok) throw new Error('backend error')
         generatedPlan = await response.json()
       } else {
@@ -532,7 +578,7 @@ export default function App() {
         generatedPlan = generatePlan(payload)
       }
       const savedPlan = savePlan(generatedPlan)
-      consumeCredit(userId)
+      consumeCredit(userId, { countedByServer: !!backendUrl })
       localStorage.removeItem('plp_form')
       setInitialFormData(null)
       setPlan(savedPlan)
@@ -559,6 +605,13 @@ export default function App() {
       setLoading(false)
     }
   }
+
+  const [aiQuota, setAiQuota] = useState(null)
+  useEffect(() => {
+    const onQuota = (e) => setAiQuota(e.detail?.scope || 'day')
+    window.addEventListener(AI_QUOTA_EVENT, onQuota)
+    return () => window.removeEventListener(AI_QUOTA_EVENT, onQuota)
+  }, [])
 
   const handleStartClick = () => {
     if (!isSignedIn) {
@@ -603,6 +656,29 @@ export default function App() {
     window.scrollTo(0, 0)
   }
 
+  // Reprend après connexion ce que le visiteur avait demandé : l'exemple de la démo, ou la
+  // copie d'un plan partagé (dupliquer nécessite un compte). Ne dépend pas de la transition
+  // « déconnecté → connecté » : au retour d'OAuth, la session peut déjà être active au
+  // premier rendu.
+  const resumedRef = useRef(null)
+  useEffect(() => {
+    if (!isLoaded || !isSignedIn || !userId || !team.isLoaded) return
+    const pending = pendingDemoData || pendingDuplicatePlan
+    // La référence évite de reprendre deux fois la même demande (double exécution des
+    // effets en développement).
+    if (!pending || resumedRef.current === pending) return
+    resumedRef.current = pending
+    setAuthIntent(null)
+    sessionStorage.removeItem('plp_auth_intent')
+    if (pendingDemoData) {
+      loadDemoPlan(pendingDemoData)
+      setPendingDemoData(null)
+    } else {
+      handleLoadFromHistory(duplicatePlan(pendingDuplicatePlan, lang))
+      setPendingDuplicatePlan(null)
+    }
+  }, [isLoaded, isSignedIn, userId, team.isLoaded])
+
   // Depuis la carte "Bibliothèque de versions" de l'espace d'équipe (voir SpacePage.jsx) :
   // même chargement qu'ouvrir un plan depuis l'historique, mais on atterrit directement sur
   // la comparaison plutôt que sur le plan lui-même.
@@ -643,38 +719,41 @@ export default function App() {
   // commentaire peut venir d'une équipe différente de celle affichée) — le changement est
   // asynchrone côté Clerk, donc on mémorise l'id à ouvrir et l'effet ci-dessous prend le
   // relais dès que le nouvel espace est chargé et ses plans resynchronisés.
-  // Certains types de notification pointent vers une section précise du plan plutôt que
-  // sa première page (ex: une édition collaborative concerne la roadmap, pas le résumé
-  // exécutif) — sinon "cliquer la notif" et "ouvrir le plan depuis l'historique" reviennent
-  // au même, alors que la notif promet d'amener directement à l'endroit concerné.
-  const sectionAnchorForNotification = (item) => (item.type === 'roadmap_collab' ? 'section-roadmap' : null)
+  // Une notification mène à la section concernée (voir lib/notificationTarget.js), pas à la
+  // première page du plan. `planFocus` est consommé par PlanViewer une fois le plan affiché.
+  const openFromNotification = (item, found) => {
+    handleLoadFromHistory(found)
+    setPlanFocus({ ...notificationTarget(item, found), planId: found.id, nonce: Date.now() })
+  }
 
   const handleOpenNotification = (item) => {
-    const anchor = sectionAnchorForNotification(item)
-    if (item.spaceId === team.teamId) {
+    if ((item.spaceId || null) === (team.teamId || null)) {
       const found = getAllPlans().find(p => p.id === item.planId)
       if (found) {
-        handleLoadFromHistory(found)
-        if (anchor) requestAnimationFrame(() => requestAnimationFrame(() => scrollToAnchor(anchor)))
+        openFromNotification(item, found)
+        return
       }
+      // Plan créé ou partagé depuis la dernière synchronisation : on va le chercher.
+      syncPlansFromServer(userId, team.teamId).then(() => {
+        const synced = getAllPlans().find(p => p.id === item.planId)
+        if (synced) openFromNotification(item, synced)
+      })
       return
     }
-    setPendingNotificationPlanId(item.planId)
-    setPendingNotificationAnchor(anchor)
+    setPendingPlan({ planId: item.planId, item })
     team.setActiveTeamId(item.spaceId)
   }
 
   useEffect(() => {
-    if (!pendingNotificationPlanId || !team.isLoaded) return
-    const found = getAllPlans().find(p => p.id === pendingNotificationPlanId)
+    if (!pendingPlan || !team.isLoaded) return
+    const found = getAllPlans().find(p => p.id === pendingPlan.planId)
     if (found) {
-      handleLoadFromHistory(found)
-      if (pendingNotificationAnchor) requestAnimationFrame(() => requestAnimationFrame(() => scrollToAnchor(pendingNotificationAnchor)))
-      setPendingNotificationPlanId(null)
-      setPendingNotificationAnchor(null)
+      if (pendingPlan.item) openFromNotification(pendingPlan.item, found)
+      else handleLoadFromHistory(found)
+      setPendingPlan(null)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pendingNotificationPlanId, team.teamId, team.isLoaded, dataVersion])
+  }, [pendingPlan, team.teamId, team.isLoaded, dataVersion])
 
   // "Historique de tous les plans" (Mon compte) regroupe tous les espaces — cliquer sur un
   // plan qui n'appartient pas à l'espace actif doit d'abord y basculer (même mécanisme de
@@ -684,7 +763,7 @@ export default function App() {
       handleLoadFromHistory(plan)
       return
     }
-    setPendingNotificationPlanId(plan.id)
+    setPendingPlan({ planId: plan.id })
     team.setActiveTeamId(plan.team_id || null)
   }
 
@@ -851,7 +930,7 @@ export default function App() {
       {/* Page d'auth en plein écran façon Cloudflare/Stripe : ni nav ni footer du site,
           juste la carte de connexion — évite la distraction et le double branding. */}
       {currentPage !== 'auth' && (
-      <header className={`header ${currentPage === 'landing' ? 'header-locked-dark' : ''}`}>
+      <header ref={headerRef} className={`header ${currentPage === 'landing' ? 'header-locked-dark' : ''}`}>
         <div className="header-top">
           <button className="header-brand-btn" onClick={() => {
             setCurrentPage(isSignedIn ? 'dashboard' : 'landing')
@@ -1188,6 +1267,20 @@ export default function App() {
         {currentPage === 'privacy' && (
           <PrivacyPage lang={lang} onBack={handleBackFromLegal} />
         )}
+        {(currentPage === 'notices' || currentPage === 'salesTerms') && (
+          <LegalDocumentPage lang={lang} document={currentPage === 'notices' ? 'notices' : 'sales'} onBack={handleBackFromLegal} />
+        )}
+        {(currentPage === 'cancelContract' || currentPage === 'withdrawContract') && (
+          <ContractPage
+            key={currentPage}
+            lang={lang}
+            type={currentPage === 'withdrawContract' ? 'withdraw' : 'cancel'}
+            isSignedIn={isSignedIn}
+            onSignIn={() => goToAuth('signin', currentPage)}
+            onBack={handleBackFromLegal}
+            onChanged={() => syncCreditsFromServer(userId).then(() => setDataVersion(v => v + 1))}
+          />
+        )}
         {currentPage === 'gallery' && isSignedIn && (
           <GalleryPage key={dataVersion} lang={lang} onOpenPlan={handleLoadFromHistory} />
         )}
@@ -1196,7 +1289,12 @@ export default function App() {
             mode={authMode}
             lang={lang}
             theme={theme}
-            onBack={() => setCurrentPage('landing')}
+            onBack={() => {
+              // Abandonner la connexion abandonne aussi la démo ou la copie demandée.
+              setPendingDemoData(null)
+              setPendingDuplicatePlan(null)
+              setCurrentPage('landing')
+            }}
             onSwitchMode={() => setAuthMode(m => m === 'signup' ? 'signin' : 'signup')}
             onOpenModal={setActiveModal}
           />
@@ -1208,12 +1306,16 @@ export default function App() {
           <PlanViewer
             key={plan.id || plan.generatedAt}
             plan={plan}
+            onPlanSaved={(saved) => setPlan(current => (current && current.id === saved.id ? saved : current))}
+            focus={planFocus && planFocus.planId === plan.id ? planFocus : null}
+            onFocusHandled={() => setPlanFocus(null)}
             justGenerated={justGenerated}
             onReset={handleReset}
             lang={lang}
             isPro={pro}
             onRequestUpgrade={goToUpgrade}
             readOnly={isSharedView}
+            shareId={isSharedView ? sharedId : null}
             onDuplicateReadOnly={handleDuplicateReadOnlyPlan}
             novaToggle={novaToggle}
             onCompareVersions={() => { setCurrentPage('plan-versions'); window.scrollTo(0, 0) }}
@@ -1278,7 +1380,7 @@ export default function App() {
             onLoadDraft={handleLoadDraft}
             onCreatePlan={handleStartClick}
             onOpenTeamSettings={() => { setCurrentPage('team'); window.scrollTo(0, 0) }}
-            onSeeFullHistory={() => { setCurrentPage('account'); window.scrollTo(0, 0) }}
+            onSeeFullHistory={() => { setPendingAccountAction('plans'); setCurrentPage('account'); window.scrollTo(0, 0) }}
             onOpenHistory={() => setShowHistory(true)}
             onOpenGallery={() => { setCurrentPage('gallery'); window.scrollTo(0, 0) }}
             onPersonalSpaceChange={() => setDataVersion(v => v + 1)}
@@ -1391,6 +1493,15 @@ export default function App() {
       {activeModal === 'privacy' && <PrivacyModal lang={lang} onClose={() => setActiveModal(null)} />}
       {activeModal === 'terms' && <TermsModal lang={lang} onClose={() => setActiveModal(null)} />}
       {activeModal === 'cookies' && <CookiesModal lang={lang} onClose={() => setActiveModal(null)} />}
+
+      {aiQuota && (
+        <InfoModal icon={<IconLock width={22} height={22} />} title={t(lang, 'errors.aiQuotaTitle')} onClose={() => setAiQuota(null)}>
+          <p className="limit-modal-body">{t(lang, aiQuota === 'month' ? 'errors.aiQuotaMonth' : 'errors.aiQuotaDay')}</p>
+          <div className="limit-modal-actions">
+            <button className="btn-primary" onClick={() => setAiQuota(null)}>OK</button>
+          </div>
+        </InfoModal>
+      )}
 
       {showLimitModal && (
         <InfoModal icon={<IconLock width={22} height={22} />} title={t(lang, 'account.limitModalTitle')} onClose={() => setShowLimitModal(false)}>

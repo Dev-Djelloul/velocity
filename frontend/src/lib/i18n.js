@@ -449,7 +449,7 @@ export const translations = {
       exportGoogleAdsHint: 'Fichier au format d\'import CSV de Google Ads Editor (campagnes créées en pause — à vérifier et activer vous-même). Ne contient que les campagnes dont le canal mentionne "Google".',
       exportHintBoth: 'Deux exports, deux usages : le brief CSV est votre antisèche pour créer les campagnes vous-même (ou les confier à quelqu\'un) — noms, dates et budgets déjà calculés, prêts à copier-coller. Sur Google Ads en particulier ? Prenez plutôt "Exporter pour Google Ads Editor" : ce fichier-là s\'importe directement dans l\'outil et crée les campagnes pour vous, en pause, prêtes à vérifier puis activer.',
       totalPaidBudget: 'Budget média total',
-      budgetDrift: (liveBudget) => `Le budget simulé dans « Stratégie Marketing » a changé (${liveBudget.toLocaleString()} €) — régénère pour l'appliquer ici.`,
+      budgetDrift: (liveBudget) => `Le budget simulé dans « Stratégie Marketing » a changé (${liveBudget.toLocaleString('fr-FR')} €) — régénère pour l'appliquer ici.`,
       channelLink: 'Lien plateforme'
     },
     benchmarks: {
@@ -504,7 +504,7 @@ export const translations = {
       newConversation: 'Nouvelle conversation',
       copyReply: 'Copier la réponse',
       copied: 'Copié !',
-      inputHint: '↵ Envoyer · Maj+↵ Nouvelle ligne · ⌘K Ouvrir/fermer · Échap Fermer',
+      inputHint: 'Nova est une IA : vérifie ses réponses. · ↵ Envoyer · Maj+↵ Nouvelle ligne · ⌘K Ouvrir/fermer · Échap Fermer',
       openTooltip: 'Ouvrir Nova (⌘K)',
       suggestions: [
         'Réduis le budget marketing de 20%',
@@ -735,7 +735,7 @@ export const translations = {
         months: 'mois',
         breakEven: 'Seuil de rentabilité',
         clients: 'clients payants',
-        breakEvenNote: (users, revenue, arpu) => `≈ ${revenue.toLocaleString()} €/mois à ${arpu} €/client`,
+        breakEvenNote: (users, revenue, arpu) => `≈ ${revenue.toLocaleString('fr-FR')} €/mois à ${arpu} €/client`,
         arpuLabel: 'Pourquoi cet ARPU :',
         breakdown: 'Répartition du budget',
         runwayChartTitle: 'Trajectoire du budget',
@@ -789,6 +789,14 @@ export const translations = {
       settingsBody: "Chaque catégorie correspond à un usage précis. Préférences mémorise votre thème, votre langue et vos réglages d'affichage d'une visite à l'autre. Statistiques active Cloudflare Web Analytics pour mesurer la fréquentation du site. Marketing active Meta Pixel et LinkedIn Insight Tag pour mesurer l'efficacité de nos campagnes publicitaires. Activez uniquement ce que vous souhaitez : aucune catégorie optionnelle ne se déclenche sans votre accord.",
       collapse: 'Réduire',
       reopen: 'Cookies & vie privée'
+    },
+    planTranslation: {
+      running: 'Traduction du plan en français…',
+      error: 'La traduction n\'a pas abouti : le plan reste dans sa langue d\'origine.',
+      retry: 'Réessayer',
+      teamPrompt: 'Ce plan d\'équipe est rédigé en anglais.',
+      teamAction: 'Traduire en français',
+      historyDetail: 'Plan traduit en français'
     },
     collab: {
       presenceTitle: 'Personnes ayant ce plan ouvert en ce moment',
@@ -875,7 +883,10 @@ export const translations = {
       close: 'Fermer'
     },
     errors: {
-      generic: 'Une erreur est survenue. Réessaie.'
+      generic: 'Une erreur est survenue. Réessaie.',
+      aiQuotaTitle: 'Limite d\'utilisation de l\'IA atteinte',
+      aiQuotaDay: 'Tu as atteint la limite d\'appels IA pour aujourd\'hui. Elle repart à zéro à minuit (heure UTC).',
+      aiQuotaMonth: 'Tu as atteint la limite d\'appels IA pour ce mois-ci. Elle repart à zéro le 1er du mois.'
     },
     modals: {
       pricing: {
@@ -885,6 +896,51 @@ export const translations = {
       changelog: {
         title: 'Changelog',
         entries: [
+          {
+            date: '26 décembre 2026',
+            title: 'Écrans plus sobres en clair comme en sombre, et démo corrigée',
+            items: [
+              'Les photos de fond sont retirées du tableau de bord, des espaces, du compte, des paramètres, des notifications, des intégrations, des versions et du rapport financier',
+              'Démo : après la connexion, l\'exemple choisi s\'ouvre au lieu du tableau de bord',
+              'Textes, cartes et pastilles de statut retrouvent des couleurs lisibles en thème clair',
+              'Intégrations : les quatre logos ont la même tuile et la même taille'
+            ]
+          },
+          {
+            date: '26 décembre 2026',
+            title: 'Abonnement : commande claire, résiliation et rétractation en ligne',
+            items: [
+              'Avant le paiement, un récapitulatif, l\'acceptation des conditions de vente et un bouton « Commander avec obligation de paiement » ; une confirmation est envoyée par email',
+              'Résiliation et rétractation en ligne, depuis « Mon compte » ou le pied de page, avec accusé de réception',
+              'Téléchargement de toutes ses données et suppression du compte depuis « Mon compte »',
+              'Mentions légales, conditions générales de vente et politique de confidentialité complétées ; les contenus générés avec l\'IA sont signalés',
+              'Limites d\'usage raisonnable de l\'IA, précisées dans les conditions de vente'
+            ]
+          },
+          {
+            date: '26 décembre 2026',
+            title: 'Accès aux plans et aux comptes renforcé',
+            items: [
+              'Chaque lecture et chaque modification de vos plans, brouillons, conversations et intégrations est vérifiée avec votre session',
+              'Les plans d\'équipe sont réservés aux membres ; leur suppression et leur sortie de l\'équipe restent réservées aux admins',
+              'Un lien de partage permet de consulter le plan et de suivre ses mises à jour, sans pouvoir le modifier',
+              'Les connexions à Notion, Jira, GitHub et Google Agenda sont confirmées par le compte qui les a demandées'
+            ]
+          },
+          {
+            date: '26 décembre 2026',
+            title: 'Le plan suit la langue de l\'interface, les notifications ouvrent la bonne section',
+            items: [
+              'Changer de langue traduit désormais un plan déjà généré, et revenir à la langue précédente restitue les textes d\'origine. Sur un plan d\'équipe, la traduction se lance depuis un bouton, car elle change le plan pour tout le monde',
+              'Les notifications, le fil d\'activité et les résultats des agents IA s\'affichent dans la langue choisie',
+              'Cliquer sur une notification ouvre la section concernée (et le commentaire pour une mention), sur mobile comme sur ordinateur',
+              'Sur mobile, les flèches et le sommaire affichent la section juste sous la barre de navigation',
+              'Calendrier : le bouton « Aujourd\'hui » et la grille tiennent dans l\'écran sur mobile, et le calendrier du tableau de bord montre le mois entier sur ordinateur',
+              'Corrige un plan partagé en lecture seule qui était illisible sur ordinateur',
+              'Les changements de roadmap faits par le copilote ou par une reconstruction ne sont plus annulés à la réouverture du plan',
+              'Nombreuses retouches d\'affichage : questionnaire, « Mes plans », infobulles, graphiques, formats des nombres, pages Intégrations, Versions et Mon espace'
+            ]
+          },
           {
             date: '24 août 2026',
             title: 'Grand audit responsive Mobile & tablette',
@@ -1535,8 +1591,11 @@ export const translations = {
           {
             label: 'Compte & accès',
             items: [
+              'Écrans de travail sobres, en thème clair ou sombre',
               'Tarification à 3 offres (Gratuit / Pro / Entreprise), abonnement Stripe',
-              'Recherche globale (⌘K), FR / EN',
+              'Résiliation et rétractation en ligne, factures, export et suppression du compte depuis « Mon compte »',
+              'Accès protégé : vos plans ne sont accessibles qu\'à vous, à votre équipe et, en lecture seule, aux personnes à qui vous envoyez un lien de partage',
+              'Recherche globale (⌘K), FR / EN : le plan, les notifications et les résultats des agents suivent la langue choisie',
               'Bannière de consentement cookies RGPD avec 4 catégories réelles, connectée à Cloudflare Web Analytics, Meta Pixel et LinkedIn Insight Tag',
               'Application installable (PWA) : icône sur l\'écran d\'accueil, ouverture en plein écran sans barre de navigateur'
             ]
@@ -1550,6 +1609,7 @@ export const translations = {
           {
             label: 'Disponible',
             items: [
+              'Écrans de travail sobres, en thème clair ou sombre',
               'Questionnaire guidé multi-phases avec import de document (PDF, Word, Excel, PowerPoint, photo/scan) comme contexte IA, avec OCR automatique sur les pages scannées',
               'Génération IA avec filet de sécurité (moteur à règles local si l\'IA échoue)',
               'Copilote IA conversationnel (Nova) pour éditer le plan en langage naturel, avec historique multi-conversations (recherche, groupé par récence)',
@@ -1564,11 +1624,13 @@ export const translations = {
               'Centre de notifications persistant (cloche du header) pour agents IA, mentions et collaboration, avec contenu détaillé et navigation directe vers la section concernée',
               'Présence d\'équipe en temps réel : qui a un plan de l\'équipe ouvert en ce moment, visible dans le tableau de bord (carte Membres) et le menu de bascule d\'espace',
               'Tarification à 3 offres (Gratuit / Pro / Entreprise), abonnement Stripe',
+              'Résiliation et rétractation en ligne, factures, export et suppression du compte depuis « Mon compte »',
+              'Accès protégé : vos plans ne sont accessibles qu\'à vous, à votre équipe et, en lecture seule, aux personnes à qui vous envoyez un lien de partage',
               'Intégrations Notion, Jira (épics, sprints natifs, story points et statuts synchronisés, assignation par membre réel), GitHub (issues avec échéance via Milestone, description et date de début), Linear (assignation par membre réel, statuts synchronisés) et Google Calendar',
               'Notifications email (Resend) et Slack : génération terminée, rappel d\'inactivité, résumé hebdomadaire',
               'Webhooks sortants (Zapier-compatible), modèles de plan par duplication, galerie publique opt-in',
               'Export PDF, PPTX (pitch deck personnalisable), CSV, PNG, JSON, rapport de conformité investisseurs (RGPD + financier), partage par lien ou image Open Graph',
-              'Recherche globale (⌘K), FR / EN',
+              'Recherche globale (⌘K), FR / EN : le plan, les notifications et les résultats des agents suivent la langue choisie',
               'Bannière de consentement cookies RGPD avec 4 catégories réelles, connectée à Cloudflare Web Analytics, Meta Pixel et LinkedIn Insight Tag',
               'Application installable (PWA) : icône sur l\'écran d\'accueil, ouverture en plein écran sans barre de navigateur, premier chargement quasi instantané depuis le cache',
               'Bibliothèque de versions "avant/après" : un instantané complet du plan à chaque enregistrement, comparable à tout moment (roadmap, personas, finances, budget, KPIs, résumé exécutif)',
@@ -1625,7 +1687,7 @@ export const translations = {
       },
       privacy: {
         title: 'Politique de confidentialité',
-        updated: 'Dernière mise à jour : 22 août 2026. VelocityLaunch accorde une attention particulière à la confidentialité de vos données.',
+        updated: 'Dernière mise à jour : 26 décembre 2026.',
         dataHeading: 'Données collectées',
         dataText: "Les réponses que vous saisissez dans le questionnaire (informations produit, marché, ressources, documents importés) servent à générer votre plan de lancement. Sans compte, ces données restent uniquement dans le localStorage de votre navigateur. Avec un compte (connexion requise pour sauvegarder un plan, collaborer en équipe ou utiliser Nova), vos plans sont aussi stockés sur nos serveurs (base de données Cloudflare D1) pour rester accessibles d'un appareil à l'autre — jusqu'à 20 versions par plan sont conservées pour la bibliothèque de versions \"avant/après\".",
         accountHeading: 'Compte et authentification',
@@ -1637,23 +1699,31 @@ export const translations = {
         paymentHeading: 'Paiement',
         paymentText: "L'abonnement Pro est traité par Stripe. Nous ne stockons jamais votre numéro de carte : Stripe nous transmet uniquement la confirmation de paiement et un identifiant client.",
         usageHeading: 'Utilisation des données',
-        usageText: "Nous n'utilisons jamais le contenu de vos plans à des fins publicitaires ou de revente. Voir la politique de cookies pour le détail des outils de mesure d'audience (Cloudflare Web Analytics) et marketing (Meta Pixel, LinkedIn Insight Tag, Google Ads), tous optionnels et gated par votre consentement.",
+        usageText: 'Nous n\'utilisons jamais le contenu de tes plans à des fins publicitaires ou de revente. Les outils de mesure d\'audience (Cloudflare Web Analytics) et de publicité (Meta Pixel, LinkedIn Insight Tag, Google Ads) sont tous facultatifs et ne se chargent qu\'avec ton accord (voir la politique de cookies).',
         rightsHeading: 'Vos droits (RGPD)',
         rightAccessLabel: 'Accès :',
-        rightAccessText: 'vous pouvez consulter toutes les données que vous avez générées, localement et sur nos serveurs si vous avez un compte',
+        rightAccessText: 'télécharge tes données depuis Mon compte, ou écris-nous',
         rightDeleteLabel: 'Suppression :',
-        rightDeleteText: 'vider votre localStorage supprime vos données locales ; supprimer un plan ou votre compte supprime aussi ses données côté serveur (y compris ses versions et conversations Nova associées)',
+        rightDeleteText: 'supprime ton compte depuis Mon compte : plans personnels, brouillons, conversations et connexions sont effacés',
         rightPortabilityLabel: 'Portabilité :',
-        rightPortabilityText: 'export possible à tout moment en PDF, PPTX, CSV, PNG ou JSON',
+        rightPortabilityText: 'export de tes données en JSON, et de tes plans en PDF, PPTX, CSV, PNG ou JSON',
         rightOppositionLabel: 'Opposition :',
-        rightOppositionText: 'écrivez-nous pour toute demande spécifique',
+        rightOppositionText: 'opposition, rectification et limitation sur simple demande par email ; tu peux aussi saisir la CNIL (www.cnil.fr)',
         contactHeading: 'Contact',
         contactText: 'Pour toute question relative à vos données :',
-        note: 'Ce document est fourni à titre indicatif pour un projet en beta. Il ne remplace pas un avis juridique et sera précisé avant toute mise en production commerciale.'
+        note: 'La version française fait foi.',
+        controllerHeading: 'Responsable du traitement',
+        controllerText: 'L\'éditeur de VelocityLaunch, identifié dans les mentions légales (page /mentions-legales), est responsable du traitement de tes données.',
+        basisHeading: 'Pourquoi et sur quelle base',
+        basisText: 'Fournir le service et l\'abonnement (exécution du contrat) ; envoyer les notifications que tu as activées, mesurer l\'audience et faire de la publicité (ton consentement) ; assurer la sécurité et limiter les abus (intérêt légitime) ; tenir la comptabilité et les preuves contractuelles (obligation légale).',
+        processorsHeading: 'Prestataires et transferts',
+        processorsText: 'Cloudflare (hébergement et base de données), Clerk (comptes), Stripe (paiement), OpenRouter et les modèles qu\'il appelle (IA), Resend (emails), Pexels (recherche d\'images), et, seulement si tu les connectes, Notion, Jira, GitHub, Linear, Google Agenda ou Slack. Plusieurs sont établis aux États-Unis : ces transferts hors de l\'Union européenne s\'appuient sur le cadre de protection des données UE–États-Unis ou sur des clauses contractuelles types.',
+        retentionHeading: 'Combien de temps',
+        retentionText: 'Les données de ton compte sont conservées tant qu\'il existe, puis effacées à sa suppression (les sauvegardes techniques disparaissent sous 30 jours). Les liens de partage expirent après 30 jours. Les factures sont conservées 10 ans et les preuves de commande, résiliation ou rétractation 5 ans.'
       },
       terms: {
         title: "Conditions d'utilisation",
-        updated: 'Dernière mise à jour : 22 août 2026. En utilisant VelocityLaunch, vous acceptez les conditions suivantes.',
+        updated: 'Dernière mise à jour : 26 décembre 2026. En utilisant VelocityLaunch, tu acceptes les conditions suivantes.',
         serviceHeading: 'Le service',
         serviceText: 'VelocityLaunch génère des recommandations (roadmap, stratégie marketing, KPIs) à partir des réponses que vous fournissez. Ces recommandations sont des points de départ, pas des conseils professionnels garantis : à vous de les adapter à votre contexte réel.',
         usageHeading: 'Utilisation acceptable',
@@ -1665,14 +1735,14 @@ export const translations = {
         teamHeading: 'Espaces d\'équipe',
         teamText: "Un plan créé dans un espace d'équipe est visible et modifiable par tous les membres de cet espace ; le rôle Admin peut inviter, retirer des membres et supprimer l'espace. En quittant une équipe ou en étant retiré, vous perdez l'accès aux plans qui y sont partagés — ils restent disponibles pour les membres restants.",
         subscriptionHeading: 'Abonnement et facturation',
-        subscriptionText: "L'offre Pro est un abonnement récurrent facturé via Stripe, résiliable à tout moment depuis votre compte — la résiliation prend effet à la fin de la période déjà payée, sans remboursement au prorata. L'offre Entreprise est négociée directement avec nous.",
+        subscriptionText: 'L\'offre Pro est un abonnement payant, régi par les conditions générales de vente (page /cgv) : prix, reconduction, résiliation en ligne (page /resilier) et droit de rétractation de 14 jours pour les consommateurs (page /retractation). L\'offre Entreprise fait l\'objet d\'un contrat séparé.',
         availabilityHeading: 'Disponibilité',
-        availabilityText: "VelocityLaunch est en phase beta : le service, y compris les fonctionnalités Pro, peut évoluer et certaines fonctionnalités peuvent être ajustées sans préavis pendant cette phase.",
+        availabilityText: 'Le service peut évoluer. Une évolution qui réduirait nettement les fonctionnalités d\'un abonnement en cours est annoncée à l\'avance et permet de le résilier sans frais.',
         terminationHeading: 'Résiliation et suppression de compte',
-        terminationText: "Vous pouvez supprimer votre compte à tout moment depuis les réglages — cela supprime définitivement vos plans, versions et conversations Nova stockés côté serveur. Nous pouvons suspendre un compte en cas d'abus manifeste du service (voir Utilisation acceptable ci-dessus).",
+        terminationText: 'Tu peux supprimer ton compte à tout moment depuis Mon compte : tes plans personnels, versions et conversations sont effacés et ton abonnement prend fin. Nous pouvons suspendre un compte en cas d\'abus manifeste du service (voir Utilisation acceptable).',
         contactHeading: 'Contact',
         contactText: 'Pour toute question sur ces conditions :',
-        note: 'Ce document est fourni à titre indicatif pour un projet en beta. Il ne remplace pas un avis juridique et sera précisé avant toute mise en production commerciale.'
+        note: 'La version française fait foi.'
       },
       cookies: {
         title: 'Politique de cookies',
@@ -1692,34 +1762,34 @@ export const translations = {
       security: {
         title: 'Sécurité et Confidentialité',
         protectHeading: 'Protégez vos données',
-        protectText: 'Chez VelocityLaunch, la sécurité de vos données est notre priorité absolue. Nous mettons en place les meilleures pratiques pour protéger vos informations.',
-        encryptionHeading: 'Chiffrement End-to-End',
-        encryptionText: 'Toutes les données transmises entre votre navigateur et nos serveurs sont chiffrées en utilisant le protocole HTTPS avec TLS 1.2 ou supérieur. Vos plans ne peuvent être interceptés.',
+        protectText: 'Voici, concrètement, comment tes données sont protégées dans VelocityLaunch. Nous n\'écrivons ici que ce qui est réellement en place.',
+        encryptionHeading: 'Chiffrement',
+        encryptionText: 'Les échanges entre ton navigateur et nos serveurs sont chiffrés (HTTPS/TLS), et notre base de données est chiffrée au repos par Cloudflare (AES-256). Ce n\'est pas un chiffrement de bout en bout : le service doit pouvoir lire tes plans pour les afficher, les partager et les traiter avec l\'IA.',
         gdprHeading: 'Conformité RGPD',
-        gdprText: "VelocityLaunch est entièrement conforme au Règlement Général sur la Protection des Données (RGPD) de l'UE.",
+        gdprText: 'Nous appliquons le Règlement général sur la protection des données (RGPD). Le détail des traitements figure dans la politique de confidentialité.',
         gdprAccessLabel: "Droit d'accès:",
-        gdprAccessText: 'Vous pouvez accéder à tous vos données générées',
+        gdprAccessText: 'Tu peux télécharger tes données depuis Mon compte.',
         gdprForgetLabel: "Droit à l'oubli:",
-        gdprForgetText: 'Vous pouvez demander la suppression complète de vos données',
+        gdprForgetText: 'Tu peux supprimer ton compte et ses données depuis Mon compte.',
         gdprPortabilityLabel: 'Portabilité:',
-        gdprPortabilityText: 'Vous pouvez exporter vos plans à tout moment',
+        gdprPortabilityText: 'L\'export se fait dans un format réutilisable (JSON), et les plans s\'exportent aussi en PDF et CSV.',
         gdprTransparencyLabel: 'Transparence:',
-        gdprTransparencyText: 'Nous vous informons exactement de comment vos données sont utilisées',
-        storageHeading: 'Stockage Local',
-        storageText: 'Par défaut, vos plans sont stockés localement dans votre navigateur (localStorage). Nous ne conservons aucune donnée sur nos serveurs sans votre consentement explicite.',
-        trackingHeading: 'Pas de Tracking Invasif',
-        trackingText: 'Nous utilisons Cloudflare Web Analytics pour comprendre l\'utilisation globale du service, sans cookie de tracking individuel. Nous ne trackons pas les données personnelles ou le contenu de vos plans.',
-        infraHeading: "Sécurité de l'Infrastructure",
-        infraItem1: 'Hébergement sur Cloudflare Workers avec sauvegardes automatiques',
-        infraItem2: 'Audit de sécurité régulier par des experts externes',
-        infraItem3: "Prévention des attaques DDoS et injection SQL",
-        infraItem4: 'Certificats SSL/TLS à jour et validés',
+        gdprTransparencyText: 'La politique de confidentialité indique quelles données sont utilisées, pourquoi et par quels prestataires.',
+        storageHeading: 'Où sont tes données',
+        storageText: 'Quand tu es connecté, tes plans et brouillons sont enregistrés sur nos serveurs (Cloudflare) pour te suivre d\'un appareil à l\'autre, avec une copie dans ton navigateur. Pour générer du contenu, les informations utiles de ton projet sont transmises à nos prestataires d\'IA.',
+        trackingHeading: 'Mesure d\'audience et publicité',
+        trackingText: 'Aucun script de mesure ou de publicité n\'est chargé sans ton accord. Si tu l\'acceptes dans la bannière, nous utilisons Cloudflare Web Analytics (statistiques sans cookie) et, pour la publicité, le Meta Pixel et le LinkedIn Insight Tag, qui déposent des cookies. Tu peux retirer ton accord à tout moment.',
+        infraHeading: 'Infrastructure',
+        infraItem1: 'Hébergement sur Cloudflare, avec restauration possible de la base à un instant passé (de 7 à 30 jours)',
+        infraItem2: 'Chaque accès à tes données est vérifié avec ta session de connexion',
+        infraItem3: 'Protection DDoS de Cloudflare et requêtes à la base paramétrées contre les injections SQL',
+        infraItem4: 'Paiement traité par Stripe : nous ne voyons ni ne conservons ton numéro de carte',
         sharingHeading: 'Partage Sécurisé',
-        sharingIntro: 'Lorsque vous partagez un plan via lien privé:',
-        sharingItem1: 'Un ID unique et non devinable est généré',
+        sharingIntro: 'Quand tu partages un plan par lien :',
+        sharingItem1: 'Un identifiant aléatoire et difficile à deviner est créé',
         sharingItem2: 'Le lien expire automatiquement après 30 jours',
-        sharingItem3: 'Seuls ceux ayant le lien peuvent accéder',
-        sharingItem4: 'Les liens sont lecture seule',
+        sharingItem3: 'Toute personne qui a le lien peut consulter le plan : ne l\'envoie qu\'à des personnes de confiance',
+        sharingItem4: 'Le lien est en lecture seule',
         questionsHeading: 'Questions?',
         questionsText: 'Pour toute question concernant votre confidentialité, contactez-nous à',
         badge: 'Nous nous engageons à protéger votre vie privée'
@@ -1866,7 +1936,6 @@ export const translations = {
       // demandé textuellement ainsi plutôt qu'en plusieurs phrases séparées.
       greetingCombined: (name, planLabel) => `Bonjour ${name}, voici un aperçu du jour.\nTu es sur le plan ${planLabel}, alors n'hésite pas à travailler et à créer la start-up de tes rêves ! 🚀`,
       // Découpées en deux pour pouvoir mettre le prénom seul en dégradé (voir DashboardHome.jsx) —
-      // "Bonjour" reste en blanc/ombré comme le reste du texte, posé directement sur la photo de fond.
       greetingPrefix: 'Bonjour',
       greetingCombinedRest: (planLabel) => `, voici un aperçu du jour.\nTu es sur le plan ${planLabel}, alors n'hésite pas à travailler et à créer la start-up de tes rêves ! 🚀`,
       greetingCombinedGeneric: (planLabel) => `Bonjour, voici un aperçu du jour.\nTu es sur le plan ${planLabel}, alors n'hésite pas à travailler et à créer la start-up de tes rêves ! 🚀`,
@@ -2640,7 +2709,7 @@ export const translations = {
       exportGoogleAdsHint: 'File in Google Ads Editor\'s CSV import format (campaigns created paused — review and enable them yourself). Only includes campaigns whose channel mentions "Google".',
       exportHintBoth: 'Two exports, two jobs: the campaign brief CSV is your cheat sheet for building campaigns yourself (or handing them off) — names, dates and budgets already worked out, ready to copy-paste. Running on Google Ads specifically? Grab "Export for Google Ads Editor" instead — that file imports straight into the tool and builds the campaigns for you, paused and ready to review before you flip them on.',
       totalPaidBudget: 'Total media budget',
-      budgetDrift: (liveBudget) => `The simulated budget in "Marketing Strategy" has changed (${liveBudget.toLocaleString()} €) — regenerate to apply it here.`,
+      budgetDrift: (liveBudget) => `The simulated budget in "Marketing Strategy" has changed (${liveBudget.toLocaleString('en-US')} €) — regenerate to apply it here.`,
       channelLink: 'Platform link'
     },
     benchmarks: {
@@ -2695,7 +2764,7 @@ export const translations = {
       newConversation: 'New conversation',
       copyReply: 'Copy reply',
       copied: 'Copied!',
-      inputHint: '↵ Send · Shift+↵ New line · ⌘K Open/close · Esc Close',
+      inputHint: 'Nova is an AI: check its answers. · ↵ Send · Shift+↵ New line · ⌘K Open/close · Esc Close',
       openTooltip: 'Open Nova (⌘K)',
       suggestions: [
         'Cut marketing budget by 20%',
@@ -2921,7 +2990,7 @@ export const translations = {
         months: 'months',
         breakEven: 'Break-even point',
         clients: 'paying customers',
-        breakEvenNote: (users, revenue, arpu) => `≈ €${revenue.toLocaleString()}/month at €${arpu}/customer`,
+        breakEvenNote: (users, revenue, arpu) => `≈ €${revenue.toLocaleString('en-US')}/month at €${arpu}/customer`,
         arpuLabel: 'Why this ARPU:',
         breakdown: 'Budget breakdown',
         runwayChartTitle: 'Budget trajectory',
@@ -2975,6 +3044,14 @@ export const translations = {
       settingsBody: "Each category serves a specific purpose. Preferences remembers your theme, language and display settings across visits. Statistics enables Cloudflare Web Analytics to measure site traffic. Marketing enables Meta Pixel and LinkedIn Insight Tag to measure our ad campaign performance. Turn on only what you want: no optional category runs without your consent.",
       collapse: 'Collapse',
       reopen: 'Cookies & privacy'
+    },
+    planTranslation: {
+      running: 'Translating your plan into English…',
+      error: 'The translation didn\'t go through: the plan stays in its original language.',
+      retry: 'Retry',
+      teamPrompt: 'This team plan is written in French.',
+      teamAction: 'Translate into English',
+      historyDetail: 'Plan translated into English'
     },
     collab: {
       presenceTitle: 'People with this plan open right now',
@@ -3061,7 +3138,10 @@ export const translations = {
       close: 'Close'
     },
     errors: {
-      generic: 'Something went wrong. Try again.'
+      generic: 'Something went wrong. Try again.',
+      aiQuotaTitle: 'AI usage limit reached',
+      aiQuotaDay: 'You have reached today\'s AI limit. It resets at midnight (UTC).',
+      aiQuotaMonth: 'You have reached this month\'s AI limit. It resets on the 1st.'
     },
     modals: {
       pricing: {
@@ -3071,6 +3151,51 @@ export const translations = {
       changelog: {
         title: 'Changelog',
         entries: [
+          {
+            date: 'December 26, 2026',
+            title: 'Calmer screens in light and dark, and a fixed demo',
+            items: [
+              'Background photos are removed from the dashboard, spaces, account, settings, notifications, integrations, versions and financial report screens',
+              'Demo: after signing in, the chosen example opens instead of the dashboard',
+              'Text, cards and status badges are readable again in the light theme',
+              'Integrations: the four logos share the same tile and size'
+            ]
+          },
+          {
+            date: 'December 26, 2026',
+            title: 'Subscription: clear ordering, online cancellation and withdrawal',
+            items: [
+              'Before payment, a summary, acceptance of the terms of sale and an "Order with obligation to pay" button; a confirmation is sent by email',
+              'Online cancellation and withdrawal, from "My account" or the footer, with an acknowledgment',
+              'Download all your data and delete your account from "My account"',
+              'Legal notice, terms of sale and privacy policy completed; AI-generated content is labelled',
+              'Fair-use limits for AI, stated in the terms of sale'
+            ]
+          },
+          {
+            date: 'December 26, 2026',
+            title: 'Stronger protection for plans and accounts',
+            items: [
+              'Every read and change of your plans, drafts, conversations and integrations is checked against your session',
+              'Team plans are limited to members; deleting them or moving them out of the team remains reserved to admins',
+              'A share link lets people view the plan and follow its updates, without being able to change it',
+              'Notion, Jira, GitHub and Google Calendar connections are confirmed by the account that requested them'
+            ]
+          },
+          {
+            date: 'December 26, 2026',
+            title: 'Plans follow the interface language, notifications open the right section',
+            items: [
+              'Switching language now translates an already generated plan, and switching back restores the original wording. On a team plan, translation is started from a button, since it changes the plan for everyone',
+              'Notifications, the activity feed and AI agent results are shown in the chosen language',
+              'Clicking a notification opens the section it is about (and the comment, for a mention), on mobile and desktop',
+              'On mobile, the arrows and the table of contents show the section right below the navigation bar',
+              'Calendar: the "Today" button and the grid fit the screen on mobile, and the dashboard calendar shows the whole month on desktop',
+              'Fixed read-only shared plans being unreadable on desktop',
+              'Roadmap changes made by the copilot or by a rebuild are no longer undone when the plan is reopened',
+              'Many display touch-ups: questionnaire, "My plans", tooltips, charts, number formats, Integrations, Versions and My space pages'
+            ]
+          },
           {
             date: 'August 24, 2026',
             title: 'Major Mobile & tablet responsive audit',
@@ -3721,8 +3846,11 @@ export const translations = {
           {
             label: 'Account & access',
             items: [
+              'Plain working screens, in light or dark theme',
               '3-tier pricing (Free / Pro / Enterprise), Stripe subscription',
-              'Global search (⌘K), FR / EN',
+              'Online cancellation and withdrawal, invoices, data export and account deletion from "My account"',
+              'Protected access: your plans can only be reached by you, your team and, read-only, the people you send a share link to',
+              'Global search (⌘K), FR / EN: plans, notifications and agent results follow the chosen language',
               'GDPR cookie consent banner with 4 real categories, wired to Cloudflare Web Analytics, Meta Pixel and LinkedIn Insight Tag',
               'Installable app (PWA): home screen icon, full-screen launch with no browser chrome'
             ]
@@ -3736,6 +3864,7 @@ export const translations = {
           {
             label: 'Available',
             items: [
+              'Plain working screens, in light or dark theme',
               'Guided multi-phase questionnaire with document import (PDF, Word, Excel, PowerPoint, photo/scan) as AI context, with automatic OCR on scanned pages',
               'AI generation with a safety net (local rules engine if the AI call fails)',
               'Conversational AI copilot (Nova) to edit the plan in natural language, with multi-conversation history (search, grouped by recency)',
@@ -3750,11 +3879,13 @@ export const translations = {
               'Persistent notification center (header bell) for AI agents, mentions and collaboration, with detailed content and direct navigation to the relevant section',
               'Real-time team presence: who has a team plan open right now, shown in the dashboard (Members card) and the space switcher menu',
               '3-tier pricing (Free / Pro / Enterprise), Stripe subscription',
+              'Online cancellation and withdrawal, invoices, data export and account deletion from "My account"',
+              'Protected access: your plans can only be reached by you, your team and, read-only, the people you send a share link to',
               'Notion, Jira (epics, native sprints, synced story points and statuses, real-member assignment), GitHub (issues with due dates via Milestones, description and start date), Linear (real-member assignment, synced statuses) and Google Calendar integrations',
               'Email (Resend) and Slack notifications: generation done, inactivity reminder, weekly digest',
               'Outbound webhooks (Zapier-compatible), plan templates via duplication, opt-in public gallery',
               'PDF, PPTX (customizable pitch deck), CSV, PNG, JSON export, investor compliance report (GDPR + financials), link sharing or dedicated Open Graph image',
-              'Global search (⌘K), FR / EN',
+              'Global search (⌘K), FR / EN: plans, notifications and agent results follow the chosen language',
               'GDPR cookie consent banner with 4 real categories, wired to Cloudflare Web Analytics, Meta Pixel and LinkedIn Insight Tag',
               'Installable app (PWA): home screen icon, full-screen launch with no browser chrome, near-instant first load from cache',
               '"Before/after" version library: a full snapshot of the plan on every save, comparable at any time (roadmap, personas, financials, budget, KPIs, executive summary)',
@@ -3811,7 +3942,7 @@ export const translations = {
       },
       privacy: {
         title: 'Privacy Policy',
-        updated: 'Last updated: August 22, 2026. VelocityLaunch pays close attention to the privacy of your data.',
+        updated: 'Last updated: December 26, 2026.',
         dataHeading: 'Data collected',
         dataText: "The answers you enter in the questionnaire (product, market, resources, imported documents) are used to generate your launch plan. Without an account, this data stays only in your browser's localStorage. With an account (required to save a plan, collaborate as a team, or use Nova), your plans are also stored on our servers (Cloudflare D1 database) so they stay accessible across devices — up to 20 versions per plan are kept for the \"before/after\" version library.",
         accountHeading: 'Account and authentication',
@@ -3823,23 +3954,31 @@ export const translations = {
         paymentHeading: 'Payment',
         paymentText: "The Pro subscription is processed by Stripe. We never store your card number: Stripe only sends us payment confirmation and a customer ID.",
         usageHeading: 'Data usage',
-        usageText: 'We never use the content of your plans for advertising or resale purposes. See the cookie policy for details on our audience measurement (Cloudflare Web Analytics) and marketing (Meta Pixel, LinkedIn Insight Tag, Google Ads) tools, all optional and gated by your consent.',
+        usageText: 'We never use the content of your plans for advertising or resale. Analytics (Cloudflare Web Analytics) and advertising tools (Meta Pixel, LinkedIn Insight Tag, Google Ads) are all optional and only load with your consent (see the cookie policy).',
         rightsHeading: 'Your rights (GDPR)',
         rightAccessLabel: 'Access:',
-        rightAccessText: 'you can view all the data you have generated, locally and on our servers if you have an account',
+        rightAccessText: 'download your data from My account, or write to us',
         rightDeleteLabel: 'Deletion:',
-        rightDeleteText: 'clearing your localStorage deletes your local data; deleting a plan or your account also deletes its server-side data (including its versions and associated Nova conversations)',
+        rightDeleteText: 'delete your account from My account: personal plans, drafts, conversations and connections are erased',
         rightPortabilityLabel: 'Portability:',
-        rightPortabilityText: 'export possible at any time in PDF, PPTX, CSV, PNG or JSON',
+        rightPortabilityText: 'export your data as JSON, and your plans as PDF, PPTX, CSV, PNG or JSON',
         rightOppositionLabel: 'Objection:',
-        rightOppositionText: 'write to us for any specific request',
+        rightOppositionText: 'objection, rectification and restriction on request by email; you may also complain to the French data protection authority, the CNIL (www.cnil.fr)',
         contactHeading: 'Contact',
         contactText: 'For any question about your data:',
-        note: 'This document is provided for guidance for a beta project. It does not replace legal advice and will be refined before any commercial production release.'
+        note: 'The French version prevails.',
+        controllerHeading: 'Data controller',
+        controllerText: 'The publisher of VelocityLaunch, identified in the legal notice (/mentions-legales), is the controller of your data.',
+        basisHeading: 'Purposes and legal bases',
+        basisText: 'Providing the service and subscription (performance of the contract); sending the notifications you enabled, audience measurement and advertising (your consent); security and abuse prevention (legitimate interest); accounting and contractual records (legal obligation).',
+        processorsHeading: 'Providers and transfers',
+        processorsText: 'Cloudflare (hosting and database), Clerk (accounts), Stripe (payment), OpenRouter and the models it calls (AI), Resend (email), Pexels (image search), and, only if you connect them, Notion, Jira, GitHub, Linear, Google Calendar or Slack. Several are based in the United States: these transfers outside the European Union rely on the EU–US Data Privacy Framework or standard contractual clauses.',
+        retentionHeading: 'Retention',
+        retentionText: 'Account data is kept for as long as the account exists, then erased when it is deleted (technical backups disappear within 30 days). Share links expire after 30 days. Invoices are kept 10 years, and proof of orders, cancellations or withdrawals 5 years.'
       },
       terms: {
         title: 'Terms of Use',
-        updated: 'Last updated: August 22, 2026. By using VelocityLaunch, you accept the following terms.',
+        updated: 'Last updated: December 26, 2026. By using VelocityLaunch, you accept the following terms.',
         serviceHeading: 'The service',
         serviceText: 'VelocityLaunch generates recommendations (roadmap, marketing strategy, KPIs) from the answers you provide. These recommendations are a starting point, not guaranteed professional advice: it is up to you to adapt them to your actual context.',
         usageHeading: 'Acceptable use',
@@ -3851,14 +3990,14 @@ export const translations = {
         teamHeading: 'Team spaces',
         teamText: "A plan created in a team space is visible and editable by every member of that space; the Admin role can invite, remove members, and delete the space. Leaving a team or being removed means losing access to plans shared there — they remain available to the remaining members.",
         subscriptionHeading: 'Subscription and billing',
-        subscriptionText: 'The Pro plan is a recurring subscription billed via Stripe, cancellable at any time from your account — cancellation takes effect at the end of the already-paid period, with no prorated refund. The Enterprise plan is negotiated directly with us.',
+        subscriptionText: 'The Pro plan is a paid subscription governed by the terms of sale (/cgv): price, renewal, online cancellation (/resilier) and the 14-day right of withdrawal for consumers (/retractation). The Enterprise plan has a separate contract.',
         availabilityHeading: 'Availability',
-        availabilityText: 'VelocityLaunch is in beta: the service, including Pro features, may evolve and some features may be adjusted without notice during this phase.',
+        availabilityText: 'The service may change. A change that significantly reduces the features of a current subscription is announced in advance and lets you cancel free of charge.',
         terminationHeading: 'Termination and account deletion',
-        terminationText: "You can delete your account at any time from settings — this permanently deletes your plans, versions and Nova conversations stored server-side. We may suspend an account in case of clear abuse of the service (see Acceptable use above).",
+        terminationText: 'You can delete your account at any time from My account: your personal plans, versions and conversations are erased and your subscription ends. We may suspend an account in case of obvious abuse (see Acceptable use).',
         contactHeading: 'Contact',
         contactText: 'For any question about these terms:',
-        note: 'This document is provided for guidance for a beta project. It does not replace legal advice and will be refined before any commercial production release.'
+        note: 'The French version prevails.'
       },
       cookies: {
         title: 'Cookie Policy',
@@ -3878,34 +4017,34 @@ export const translations = {
       security: {
         title: 'Security and Privacy',
         protectHeading: 'Protecting your data',
-        protectText: 'At VelocityLaunch, the security of your data is our top priority. We put best practices in place to protect your information.',
-        encryptionHeading: 'End-to-End Encryption',
-        encryptionText: 'All data transmitted between your browser and our servers is encrypted using the HTTPS protocol with TLS 1.2 or higher. Your plans cannot be intercepted.',
+        protectText: 'Here is, concretely, how your data is protected in VelocityLaunch. We only state what is actually in place.',
+        encryptionHeading: 'Encryption',
+        encryptionText: 'Traffic between your browser and our servers is encrypted (HTTPS/TLS), and our database is encrypted at rest by Cloudflare (AES-256). This is not end-to-end encryption: the service needs to read your plans to display them, share them and process them with AI.',
         gdprHeading: 'GDPR Compliance',
-        gdprText: "VelocityLaunch is fully compliant with the EU's General Data Protection Regulation (GDPR).",
+        gdprText: 'We apply the General Data Protection Regulation (GDPR). The privacy policy describes each processing activity.',
         gdprAccessLabel: 'Right of access:',
-        gdprAccessText: 'You can access all the data you have generated',
+        gdprAccessText: 'You can download your data from My account.',
         gdprForgetLabel: 'Right to be forgotten:',
-        gdprForgetText: 'You can request complete deletion of your data',
+        gdprForgetText: 'You can delete your account and its data from My account.',
         gdprPortabilityLabel: 'Portability:',
-        gdprPortabilityText: 'You can export your plans at any time',
+        gdprPortabilityText: 'The export uses a reusable format (JSON), and plans can also be exported as PDF and CSV.',
         gdprTransparencyLabel: 'Transparency:',
-        gdprTransparencyText: 'We inform you exactly how your data is used',
-        storageHeading: 'Local Storage',
-        storageText: 'By default, your plans are stored locally in your browser (localStorage). We keep no data on our servers without your explicit consent.',
-        trackingHeading: 'No Invasive Tracking',
-        trackingText: 'We use Cloudflare Web Analytics to understand overall service usage, without individual tracking cookies. We do not track personal data or the content of your plans.',
-        infraHeading: 'Infrastructure Security',
-        infraItem1: 'Hosted on Cloudflare Workers with automatic backups',
-        infraItem2: 'Regular security audits by external experts',
-        infraItem3: 'DDoS attack and SQL injection prevention',
-        infraItem4: 'Up-to-date and validated SSL/TLS certificates',
+        gdprTransparencyText: 'The privacy policy states which data is used, why, and by which providers.',
+        storageHeading: 'Where your data lives',
+        storageText: 'When you are signed in, your plans and drafts are saved on our servers (Cloudflare) so they follow you across devices, with a copy in your browser. To generate content, the relevant information about your project is sent to our AI providers.',
+        trackingHeading: 'Analytics and advertising',
+        trackingText: 'No analytics or advertising script is loaded without your consent. If you accept in the banner, we use Cloudflare Web Analytics (cookie-free statistics) and, for advertising, the Meta Pixel and the LinkedIn Insight Tag, which set cookies. You can withdraw your consent at any time.',
+        infraHeading: 'Infrastructure',
+        infraItem1: 'Hosted on Cloudflare, with point-in-time restore of the database (7 to 30 days)',
+        infraItem2: 'Every access to your data is checked against your sign-in session',
+        infraItem3: 'Cloudflare DDoS protection and parameterised database queries against SQL injection',
+        infraItem4: 'Payments are handled by Stripe: we never see or store your card number',
         sharingHeading: 'Secure Sharing',
-        sharingIntro: 'When you share a plan via a private link:',
-        sharingItem1: 'A unique, unguessable ID is generated',
-        sharingItem2: 'The link automatically expires after 30 days',
-        sharingItem3: 'Only those with the link can access it',
-        sharingItem4: 'Links are read-only',
+        sharingIntro: 'When you share a plan with a link:',
+        sharingItem1: 'A random, hard-to-guess identifier is created',
+        sharingItem2: 'The link expires automatically after 30 days',
+        sharingItem3: 'Anyone who has the link can view the plan: only send it to people you trust',
+        sharingItem4: 'The link is read-only',
         questionsHeading: 'Questions?',
         questionsText: 'For any question regarding your privacy, contact us at',
         badge: 'We are committed to protecting your privacy'

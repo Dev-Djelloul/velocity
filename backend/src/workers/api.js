@@ -1,6 +1,7 @@
 import * as db from '../lib/db'
-import { createCheckoutSession, verifyWebhookSignature } from '../lib/stripe'
-import { verifyClerkWebhook, listUserOrganizationMemberships, deleteOrganization, TEAM_SPACE_LIMITS, getUserProfile } from '../lib/clerk'
+import { verifyWebhookSignature } from '../lib/stripe'
+import { verifyClerkWebhook, listUserOrganizationMemberships, listOrganizationMembers, deleteOrganization, TEAM_SPACE_LIMITS, getUserProfile } from '../lib/clerk'
+import { AuthError, authenticate, isPublicRoute, memberTeams, requireTeam, requireTeamAdmin, planAccess, requirePlan, seal, unseal } from '../lib/auth'
 import { generateTableWithAI } from '../lib/ai/tableClient'
 import { generateTableFromPrompt } from '../lib/generator/tableFallback'
 import { generateVeilleWithAI } from '../lib/ai/veilleClient'
@@ -17,6 +18,12 @@ import { AGENT_RUNNERS } from '../lib/ai/agentClient'
 import { runCopilotChat } from '../lib/ai/copilotClient'
 import { generateDailyTip } from '../lib/ai/dailyTipClient'
 import { generateWeeklySummary } from '../lib/ai/weeklySummaryClient'
+import { translateTexts, TRANSLATE_LIMITS } from '../lib/ai/translateClient'
+import { recordUsage } from '../lib/ai/usageTracker'
+import { takeAiCall } from '../lib/quota'
+import { CORS_HEADERS } from './cors'
+import { handleAccountApi, closeAccount } from './accountApi'
+import { PRO_STATUSES, listLiveSubscriptions, recordContractRequest, sendContractEmail, orderConfirmationLines } from '../lib/billing'
 import { buildAuthorizeUrl, exchangeCode, createPlanPage, syncStoriesToNotion } from '../lib/notion/notionClient'
 import * as jira from '../lib/jira/jiraClient'
 import * as linear from '../lib/linear/linearClient'
@@ -93,35 +100,93 @@ function genTaskId() {
   return crypto.randomUUID().replace(/-/g, '').slice(0, 20)
 }
 
-export const CORS_HEADERS = {
-  'Content-Type': 'application/json',
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Methods': 'GET, POST, DELETE, OPTIONS',
-  'Access-Control-Allow-Headers': 'Content-Type'
-}
+export { CORS_HEADERS }
 
 function json(data, status = 200) {
   return new Response(JSON.stringify(data), { status, headers: CORS_HEADERS })
+}
+
+// Retour d'un fournisseur OAuth (route publique) : le code d'autorisation n'est pas échangé
+// ici. Il repart chiffré vers le site, qui le confirme avec la session de la personne
+// connectée (/oauth/complete). Sans cela, n'importe qui pouvait rattacher son compte
+// Notion/GitHub à celui d'un autre, ou faire rattacher le compte d'un autre au sien.
+async function oauthCallback(request, env, url, provider) {
+  const code = url.searchParams.get('code')
+  const state = await unseal(request, env, url.searchParams.get('state') || '')
+  const appUrl = env.APP_URL || '/'
+  const flag = provider === 'google-calendar' ? 'googleCalendar' : provider
+  if (!code || state?.provider !== provider) return Response.redirect(`${appUrl}?${flag}=error`, 302)
+  const ticket = await seal(request, env, { userId: state.userId, provider, code }, 300)
+  return Response.redirect(`${appUrl}?oauth_ticket=${ticket}`, 302)
+}
+
+async function authorizeState(request, env, auth, provider) {
+  return seal(request, env, { userId: auth.userId, provider }, 600)
+}
+
+const OAUTH_COMPLETERS = {
+  notion: async (env, userId, code) => db.saveNotionToken(env, userId, await exchangeCode(env, code)),
+  jira: async (env, userId, code) => db.saveJiraToken(env, userId, await jira.exchangeCode(env, code)),
+  github: async (env, userId, code) => db.saveGithubToken(env, userId, await github.exchangeCode(env, code)),
+  'google-calendar': async (env, userId, code) => {
+    const tokenData = await googleCalendar.exchangeCode(env, code)
+    if (!tokenData.refreshToken) throw new Error('no_refresh_token')
+    await db.saveGoogleCalendarToken(env, userId, tokenData)
+  }
 }
 
 // Route /plans, /drafts, /credits, /shares — stockage serveur par utilisateur
 // (remplace le localStorage côté client une fois connecté). Retourne `null` si
 // le chemin ne correspond à aucune de ces routes, pour laisser le fetch principal
 // retomber sur la génération de plan.
+// Routes qui déclenchent un appel IA : comptées par compte (voir lib/quota.js).
+const AI_ROUTES = new Set([
+  '/generate-table', '/generate-veille', '/generate-benchmarks', '/generate-editorial',
+  '/generate-advertising', '/generate-rgpd', '/copilot/chat', '/translate',
+  '/weekly-summary', '/agents/enqueue'
+])
+// Un corps démesuré ferait un appel IA démesuré (et coûteux).
+const AI_BODY_LIMIT = 2 * 1024 * 1024
+
 export async function handleApi(request, env, url) {
+  try {
+    const auth = isPublicRoute(request.method, url.pathname) ? null : await authenticate(request, env)
+    if (auth && request.method === 'POST' && AI_ROUTES.has(url.pathname)) {
+      if ((await request.clone().arrayBuffer()).byteLength > AI_BODY_LIMIT) return json({ error: 'payload_too_large' }, 413)
+      const { isPro } = await db.getCredits(env, auth.userId)
+      const scope = await takeAiCall(env, auth.userId, isPro)
+      if (scope) return json({ error: 'ai_quota', scope }, 429)
+    }
+    return (await handleAccountApi(request, env, url, auth)) || await routeApi(request, env, url, auth)
+  } catch (e) {
+    if (e instanceof AuthError) return json({ error: e.code }, e.status)
+    throw e
+  }
+}
+
+// `auth` ({ userId, dev }) n'est nul que pour les routes publiques (voir isPublicRoute).
+// Les userId envoyés par le navigateur sont ignorés.
+async function routeApi(request, env, url, auth) {
   const { pathname, searchParams } = url
   const method = request.method
 
   if (pathname === '/plans' && method === 'GET') {
-    const userId = searchParams.get('userId')
     const teamId = searchParams.get('teamId') || null
-    if (!userId) return json({ error: 'userId required' }, 400)
-    return json(await db.listPlans(env, userId, teamId))
+    if (teamId) await requireTeam(env, auth, teamId)
+    return json(await db.listPlans(env, auth.userId, teamId))
   }
 
   if (pathname === '/plans' && method === 'POST') {
-    const { userId, plan, teamId } = await request.json()
-    if (!userId || !plan) return json({ error: 'userId and plan required' }, 400)
+    const { plan, teamId, skipVersion } = await request.json()
+    const userId = auth.userId
+    if (!plan) return json({ error: 'plan required' }, 400)
+    // Un plan déjà enregistré garde son espace (voir /plans/:id/move pour en changer) ; un
+    // nouveau ne peut naître que dans un espace dont la personne est membre.
+    const existing = plan.id ? await db.getPlanOwnerAndTeam(env, plan.id) : null
+    const isStored = !!existing?.userId
+    if (isStored && (await planAccess(env, auth, plan.id)) !== 'ok') return json({ error: 'forbidden' }, 403)
+    const targetTeam = isStored ? existing.teamId : ((plan.id ? plan.team_id : teamId) || null)
+    if (!isStored && targetTeam) await requireTeam(env, auth, targetTeam)
     // Diff roadmap avant/après pour l'événement webhook story.completed — coût d'une lecture
     // supplémentaire seulement si l'utilisateur a effectivement un webhook sur cet événement,
     // pour ne pas ralentir l'enregistrement (le chemin chaud) dans le cas commun sans webhook.
@@ -142,10 +207,10 @@ export async function handleApi(request, env, url) {
         }
       }
     }
-    const saved = await db.upsertPlan(env, userId, plan, teamId || null)
+    const saved = await db.upsertPlan(env, userId, { ...plan, team_id: targetTeam }, targetTeam)
     // Best-effort, comme la vérification de webhooks ci-dessus : un instantané raté ne doit
     // jamais faire échouer l'enregistrement lui-même (le chemin chaud).
-    await db.snapshotPlanVersion(env, userId, saved.id, saved).catch(() => {})
+    if (!skipVersion) await db.snapshotPlanVersion(env, userId, saved.id, saved).catch(() => {})
     return json(saved)
   }
 
@@ -210,8 +275,8 @@ export async function handleApi(request, env, url) {
   // stats sont dérivées) : en gratuit il n'y a de toute façon qu'un seul espace visible.
   if (pathname === '/weekly-summary' && method === 'POST') {
     const body = await request.json().catch(() => ({}))
-    const { userId, lang, stats } = body
-    if (!userId) return json({ error: 'userId required' }, 400)
+    const { lang, stats } = body
+    const userId = auth.userId
     if (!(await db.getCredits(env, userId)).isPro) return json({ error: 'pro_required' }, 403)
     try {
       const result = await generateWeeklySummary(env, { stats, lang })
@@ -278,13 +343,15 @@ export async function handleApi(request, env, url) {
   if (pathname === '/plan-versions' && method === 'GET') {
     const planId = searchParams.get('planId')
     if (!planId) return json({ error: 'planId required' }, 400)
-    return json(await db.listPlanVersions(env, planId))
+    const access = await planAccess(env, auth, planId)
+    if (access === 'denied') return json({ error: 'forbidden' }, 403)
+    return json(access === 'ok' ? await db.listPlanVersions(env, planId) : [])
   }
 
   const planVersionMatch = pathname.match(/^\/plan-versions\/([^/]+)$/)
   if (planVersionMatch && method === 'GET') {
     const version = await db.getPlanVersion(env, planVersionMatch[1])
-    if (!version) return json({ error: 'not found' }, 404)
+    if (!version || (await planAccess(env, auth, version.planId)) !== 'ok') return json({ error: 'not found' }, 404)
     return json(version)
   }
 
@@ -292,112 +359,106 @@ export async function handleApi(request, env, url) {
   if (pathname === '/copilot/conversations' && method === 'GET') {
     const planId = searchParams.get('planId')
     if (!planId) return json({ error: 'planId required' }, 400)
-    return json(await db.listCopilotConversations(env, planId))
+    const access = await planAccess(env, auth, planId)
+    if (access === 'denied') return json({ error: 'forbidden' }, 403)
+    // Plan pas encore enregistré (démo) : chacun ne voit que ses propres fils.
+    const onlyOwn = access === 'missing' && !auth.dev
+    return json(await db.listCopilotConversations(env, planId, onlyOwn ? auth.userId : null))
   }
 
   if (pathname === '/copilot/conversations' && method === 'POST') {
-    const { userId, planId, conversation } = await request.json()
-    if (!userId || !planId || !conversation?.id) return json({ error: 'userId, planId and conversation.id required' }, 400)
-    return json(await db.upsertCopilotConversation(env, userId, planId, conversation))
+    const { planId, conversation } = await request.json()
+    if (!planId || !conversation?.id) return json({ error: 'planId and conversation.id required' }, 400)
+    const access = await planAccess(env, auth, planId)
+    if (access === 'denied') return json({ error: 'forbidden' }, 403)
+    // Un identifiant déjà utilisé doit désigner un fil de ce plan (et, tant que le plan n'est
+    // pas enregistré, un fil à soi) : sinon on pouvait réécrire la conversation d'un autre.
+    const existing = await db.getCopilotConversation(env, conversation.id)
+    if (existing && (existing.planId !== planId || (access === 'missing' && !auth.dev && existing.userId !== auth.userId))) {
+      return json({ error: 'forbidden' }, 403)
+    }
+    return json(await db.upsertCopilotConversation(env, auth.userId, planId, conversation))
   }
 
   const copilotConversationMatch = pathname.match(/^\/copilot\/conversations\/([^/]+)$/)
   if (copilotConversationMatch && method === 'GET') {
     const conversation = await db.getCopilotConversation(env, copilotConversationMatch[1])
-    if (!conversation) return json({ error: 'not found' }, 404)
-    return json(conversation)
+    const access = conversation ? await planAccess(env, auth, conversation.planId) : null
+    const allowed = access === 'ok' || (access === 'missing' && (auth.dev || conversation.userId === auth.userId))
+    if (!allowed) return json({ error: 'not found' }, 404)
+    const { userId, ...payload } = conversation
+    return json(payload)
   }
   if (copilotConversationMatch && method === 'DELETE') {
-    const userId = searchParams.get('userId')
-    if (!userId) return json({ error: 'userId required' }, 400)
-    await db.deleteCopilotConversation(env, userId, copilotConversationMatch[1])
+    await db.deleteCopilotConversation(env, auth.userId, copilotConversationMatch[1])
     return json({ ok: true })
   }
 
   const planMatch = pathname.match(/^\/plans\/([^/]+)$/)
   if (planMatch && method === 'DELETE') {
-    const userId = searchParams.get('userId')
     const teamId = searchParams.get('teamId') || null
-    if (!userId) return json({ error: 'userId required' }, 400)
     // Un plan d'équipe ne peut être supprimé que par un admin — un membre simple peut
-    // créer/éditer mais pas supprimer. Vérifié ici directement auprès de Clerk (pas via un
-    // paramètre `role` fourni par le client) : ce dernier pouvait renvoyer 403 pour de
-    // mauvaises raisons (rôle non encore chargé côté client au moment du clic, valeur
-    // absente...) et rejeter des suppressions parfaitement légitimes — retour utilisateur,
-    // capture à l'appui : l'admin réel de son unique équipe se voyait refuser la suppression
-    // de son propre plan.
-    if (teamId) {
-      const memberships = await listUserOrganizationMemberships(env, userId).catch(() => [])
-      const isAdmin = memberships.some(m => m.organization?.id === teamId && m.role === 'org:admin')
-      if (!isAdmin) return json({ error: 'forbidden' }, 403)
-    }
-    const deleted = await db.deletePlan(env, userId, planMatch[1], teamId)
+    // créer/éditer mais pas supprimer. Le rôle est lu directement auprès de Clerk (jamais
+    // pris dans un paramètre envoyé par le navigateur).
+    if (teamId) await requireTeamAdmin(env, auth, teamId)
+    const deleted = await db.deletePlan(env, auth.userId, planMatch[1], teamId)
     if (!deleted) return json({ error: 'not_found' }, 404)
     return json({ ok: true })
   }
 
   const planMoveMatch = pathname.match(/^\/plans\/([^/]+)\/move$/)
   if (planMoveMatch && method === 'POST') {
-    const { userId, fromTeamId, toTeamId, role } = await request.json()
-    if (!userId) return json({ error: 'userId required' }, 400)
-    // Sortir un plan d'une équipe est réservé aux admins de cette équipe (même règle que
-    // la suppression) ; entrer dans une équipe ou rester en personnel n'a pas cette contrainte.
-    if (fromTeamId && role !== 'org:admin') return json({ error: 'forbidden' }, 403)
-    const moved = await db.movePlan(env, userId, planMoveMatch[1], fromTeamId || null, toTeamId || null)
+    const { fromTeamId, toTeamId } = await request.json()
+    // Sortir un plan d'une équipe est réservé à ses admins (même règle que la suppression) ;
+    // y entrer demande d'en faire partie.
+    if (fromTeamId) await requireTeamAdmin(env, auth, fromTeamId)
+    if (toTeamId) await requireTeam(env, auth, toTeamId)
+    const moved = await db.movePlan(env, auth.userId, planMoveMatch[1], fromTeamId || null, toTeamId || null)
     if (!moved) return json({ error: 'not found' }, 404)
     return json(moved)
   }
 
   if (pathname === '/plans/all' && method === 'GET') {
-    const userId = searchParams.get('userId')
-    const teamIds = (searchParams.get('teamIds') || '').split(',').map(s => s.trim()).filter(Boolean)
-    if (!userId) return json({ error: 'userId required' }, 400)
-    return json(await db.getAllPlansForUser(env, userId, teamIds))
+    const teamIds = await memberTeams(env, auth, (searchParams.get('teamIds') || '').split(',').map(s => s.trim()).filter(Boolean))
+    return json(await db.getAllPlansForUser(env, auth.userId, teamIds))
   }
 
   if (pathname === '/notifications' && method === 'GET') {
-    const userId = searchParams.get('userId')
-    const teamIds = (searchParams.get('teamIds') || '').split(',').map(s => s.trim()).filter(Boolean)
-    if (!userId) return json({ error: 'userId required' }, 400)
-    return json(await db.getRecentComments(env, userId, teamIds))
+    const teamIds = await memberTeams(env, auth, (searchParams.get('teamIds') || '').split(',').map(s => s.trim()).filter(Boolean))
+    return json(await db.getRecentComments(env, auth.userId, teamIds))
   }
 
   if (pathname === '/drafts' && method === 'GET') {
-    const userId = searchParams.get('userId')
-    if (!userId) return json({ error: 'userId required' }, 400)
-    return json(await db.listDrafts(env, userId))
+    return json(await db.listDrafts(env, auth.userId))
   }
 
   if (pathname === '/drafts' && method === 'POST') {
-    const { userId, draft } = await request.json()
-    if (!userId || !draft) return json({ error: 'userId and draft required' }, 400)
-    return json(await db.upsertDraft(env, userId, draft))
+    const { draft } = await request.json()
+    if (!draft) return json({ error: 'draft required' }, 400)
+    const saved = await db.upsertDraft(env, auth.userId, draft)
+    if (!saved) return json({ error: 'forbidden' }, 403)
+    return json(saved)
   }
 
   const draftMatch = pathname.match(/^\/drafts\/([^/]+)$/)
   if (draftMatch && method === 'DELETE') {
-    const userId = searchParams.get('userId')
-    if (!userId) return json({ error: 'userId required' }, 400)
-    await db.deleteDraft(env, userId, draftMatch[1])
+    await db.deleteDraft(env, auth.userId, draftMatch[1])
     return json({ ok: true })
   }
 
   if (pathname === '/credits' && method === 'GET') {
-    const userId = searchParams.get('userId')
-    if (!userId) return json({ error: 'userId required' }, 400)
-    return json(await db.getCredits(env, userId))
+    return json(await db.getCredits(env, auth.userId))
   }
 
   if (pathname === '/credits/consume' && method === 'POST') {
-    const { userId } = await request.json()
-    if (!userId) return json({ error: 'userId required' }, 400)
-    await db.consumeCredit(env, userId)
+    await db.consumeCredit(env, auth.userId)
     return json({ ok: true })
   }
 
   if (pathname === '/shares' && method === 'POST') {
     const { planId } = await request.json()
     if (!planId) return json({ error: 'planId required' }, 400)
+    await requirePlan(env, auth, planId)
     const shareId = await db.createShare(env, planId)
     return json({ shareId })
   }
@@ -434,7 +495,8 @@ export async function handleApi(request, env, url) {
   }
 
   if (pathname === '/generate-table' && method === 'POST') {
-    const { prompt, plan, lang, userId } = await request.json()
+    const { prompt, plan, lang } = await request.json()
+    const userId = auth.userId
     if (!prompt) return json({ error: 'prompt required' }, 400)
     let result
     try {
@@ -451,20 +513,29 @@ export async function handleApi(request, env, url) {
   // ici c'est la préférence du membre MENTIONNÉ qui compte, pas celle de l'auteur du plan).
   // Best-effort, comme les autres notifications : n'échoue jamais la requête HTTP.
   if (pathname === '/comments/notify' && method === 'POST') {
-    const { plan, comment, mentionedUserIds, lang, authorId } = await request.json()
+    const { plan, comment, mentionedUserIds, lang } = await request.json()
     if (!Array.isArray(mentionedUserIds) || !mentionedUserIds.length) return json({ ok: true })
-    const resolvedLang = lang || plan?.language || 'fr'
-    const productName = plan?.product?.name
-    const { teamId } = plan?.id ? await db.getPlanOwnerAndTeam(env, plan.id) : { teamId: null }
-    const results = await Promise.allSettled(mentionedUserIds
-      .filter(uid => uid && uid !== authorId)
+    // Seules les personnes qui ont accès au plan peuvent être prévenues, et le nom de
+    // l'auteur·e vient de son compte : sinon on pouvait faire envoyer à n'importe qui un
+    // email au texte libre, en notre nom.
+    await requirePlan(env, auth, plan?.id)
+    const stored = await db.getPlan(env, plan.id)
+    const { userId: ownerId, teamId } = await db.getPlanOwnerAndTeam(env, plan.id)
+    let readers = [ownerId]
+    if (auth.dev) readers = mentionedUserIds
+    else if (teamId) readers = (await listOrganizationMembers(env, teamId).catch(() => [])).map(m => m.userId)
+    const authorName = (!auth.dev && (await getUserProfile(env, auth.userId))?.name) || comment?.authorName
+    const resolvedLang = lang || stored?.language || 'fr'
+    const productName = stored?.product?.name
+    const results = await Promise.allSettled([...new Set(mentionedUserIds)]
+      .filter(uid => uid && uid !== auth.userId && readers.includes(uid))
       .map(async (uid) => {
         await db.createNotification(env, {
           userId: uid,
           type: 'mention',
-          title: resolvedLang === 'en' ? `${comment?.authorName || 'Someone'} mentioned you` : `${comment?.authorName || 'Quelqu\'un'} vous a mentionné·e`,
+          title: resolvedLang === 'en' ? `${authorName || 'Someone'} mentioned you` : `${authorName || 'Quelqu\'un'} vous a mentionné·e`,
           detail: comment?.text || null,
-          planId: plan?.id || null,
+          planId: plan.id,
           teamId
         }).catch(() => {})
 
@@ -472,13 +543,13 @@ export async function handleApi(request, env, url) {
         if (!prefs || !prefs.mentions) return
         if (prefs.email) {
           const { subject, html } = mentionEmail(resolvedLang, {
-            productName, authorName: comment?.authorName, commentText: comment?.text, appUrl: env.APP_URL
+            productName, authorName, commentText: comment?.text, appUrl: env.APP_URL
           })
           await sendEmail(env, { to: prefs.email, subject, html }).catch(e => console.log(`[notify] mention email error: ${e.message}`))
         }
         if (prefs.slack_enabled && prefs.slack_webhook_url) {
           const msg = mentionSlackMessage(resolvedLang, {
-            productName, authorName: comment?.authorName, commentText: comment?.text, appUrl: env.APP_URL
+            productName, authorName, commentText: comment?.text, appUrl: env.APP_URL
           })
           await sendSlackMessage(prefs.slack_webhook_url, msg).catch(e => console.log(`[notify] mention slack error: ${e.message}`))
         }
@@ -498,8 +569,26 @@ export async function handleApi(request, env, url) {
     }
   }
 
+  if (pathname === '/translate' && method === 'POST') {
+    const { texts, targetLang } = await request.json().catch(() => ({}))
+    const valid = ['fr', 'en'].includes(targetLang) &&
+      Array.isArray(texts) && texts.length > 0 && texts.length <= TRANSLATE_LIMITS.items &&
+      texts.every(t => typeof t === 'string' && t.length <= TRANSLATE_LIMITS.itemChars) &&
+      texts.reduce((sum, t) => sum + t.length, 0) <= TRANSLATE_LIMITS.totalChars
+    if (!valid) return json({ error: 'invalid translation request' }, 400)
+    try {
+      const translations = await translateTexts(env, texts, targetLang)
+      try { await recordUsage(env) } catch { /* le suivi d'usage ne doit jamais faire échouer la traduction */ }
+      return json({ translations })
+    } catch (e) {
+      console.log(`[translate] error: ${e.message}`)
+      return json({ error: 'translation_failed' }, 502)
+    }
+  }
+
   if (pathname === '/generate-veille' && method === 'POST') {
-    const { plan, lang, userId } = await request.json()
+    const { plan, lang } = await request.json()
+    const userId = auth.userId
     let result
     try {
       result = { ...(await generateVeilleWithAI(plan, lang || 'fr', env)), source: 'ai' }
@@ -511,7 +600,8 @@ export async function handleApi(request, env, url) {
   }
 
   if (pathname === '/generate-benchmarks' && method === 'POST') {
-    const { plan, lang, userId } = await request.json()
+    const { plan, lang } = await request.json()
+    const userId = auth.userId
     let result
     try {
       result = { ...(await generateBenchmarksWithAI(plan, lang || 'fr', env)), source: 'ai' }
@@ -523,7 +613,8 @@ export async function handleApi(request, env, url) {
   }
 
   if (pathname === '/generate-editorial' && method === 'POST') {
-    const { plan, lang, userId } = await request.json()
+    const { plan, lang } = await request.json()
+    const userId = auth.userId
     let result
     try {
       result = { ...(await generateEditorialWithAI(plan, lang || 'fr', env)), source: 'ai' }
@@ -535,7 +626,8 @@ export async function handleApi(request, env, url) {
   }
 
   if (pathname === '/generate-advertising' && method === 'POST') {
-    const { plan, lang, userId } = await request.json()
+    const { plan, lang } = await request.json()
+    const userId = auth.userId
     let result
     try {
       const ai = await generateAdvertisingWithAI(plan, lang || 'fr', env)
@@ -552,7 +644,8 @@ export async function handleApi(request, env, url) {
   }
 
   if (pathname === '/generate-rgpd' && method === 'POST') {
-    const { plan, lang, userId } = await request.json()
+    const { plan, lang } = await request.json()
+    const userId = auth.userId
     let result
     try {
       result = { ...(await generateRgpdWithAI(plan, lang || 'fr', env)), source: 'ai' }
@@ -563,48 +656,48 @@ export async function handleApi(request, env, url) {
     return json(result)
   }
 
+  // Fin d'une connexion OAuth : seule la personne qui l'a demandée peut la confirmer.
+  if (pathname === '/oauth/complete' && method === 'POST') {
+    const { ticket } = await request.json().catch(() => ({}))
+    const data = await unseal(request, env, ticket || '')
+    if (!data?.code || data.userId !== auth.userId || !OAUTH_COMPLETERS[data.provider]) return json({ error: 'forbidden' }, 403)
+    try {
+      await OAUTH_COMPLETERS[data.provider](env, auth.userId, data.code)
+      return json({ connected: true, provider: data.provider })
+    } catch (e) {
+      console.log(`[oauth] ${data.provider} error: ${e.message}`)
+      return json({ error: 'oauth_failed' }, 502)
+    }
+  }
+
   // --- Intégration Notion (OAuth + export de page) ---
 
   if (pathname === '/notion/status' && method === 'GET') {
-    const userId = searchParams.get('userId')
-    if (!userId) return json({ error: 'userId required' }, 400)
+    const userId = auth.userId
     const token = await db.getNotionToken(env, userId)
     return json({ connected: !!token, workspace: token?.workspace_name || null })
   }
 
   if (pathname === '/notion/authorize-url' && method === 'GET') {
-    const userId = searchParams.get('userId')
-    if (!userId) return json({ error: 'userId required' }, 400)
+    const userId = auth.userId
     if (!env.NOTION_CLIENT_ID) return json({ error: 'notion_not_configured' }, 500)
-    return json({ url: buildAuthorizeUrl(env, userId) })
+    return json({ url: buildAuthorizeUrl(env, await authorizeState(request, env, auth, 'notion')) })
   }
 
   if (pathname === '/notion/callback' && method === 'GET') {
-    const code = searchParams.get('code')
-    const state = searchParams.get('state') // = userId
-    const appUrl = env.APP_URL || '/'
-    if (!code || !state) {
-      return Response.redirect(`${appUrl}?notion=error`, 302)
-    }
-    try {
-      const tokenData = await exchangeCode(env, code)
-      await db.saveNotionToken(env, state, tokenData)
-      return Response.redirect(`${appUrl}?notion=connected`, 302)
-    } catch {
-      return Response.redirect(`${appUrl}?notion=error`, 302)
-    }
+    return oauthCallback(request, env, url, 'notion')
   }
 
   if (pathname === '/notion/disconnect' && method === 'POST') {
-    const { userId } = await request.json()
-    if (!userId) return json({ error: 'userId required' }, 400)
+    const userId = auth.userId
     await db.deleteNotionToken(env, userId)
     return json({ ok: true })
   }
 
   if (pathname === '/notion/export' && method === 'POST') {
-    const { userId, plan, lang } = await request.json()
-    if (!userId || !plan) return json({ error: 'userId and plan required' }, 400)
+    const { plan, lang } = await request.json()
+    const userId = auth.userId
+    if (!plan) return json({ error: 'plan required' }, 400)
     if (!(await db.getCredits(env, userId)).isPro) return json({ error: 'pro_required' }, 403)
     const token = await db.getNotionToken(env, userId)
     if (!token) return json({ needsAuth: true })
@@ -619,8 +712,9 @@ export async function handleApi(request, env, url) {
 
   // Sync par story (base dédiée, deep-links individuels) — indépendant de l'export page ci-dessus.
   if (pathname === '/notion/sync-stories' && method === 'POST') {
-    const { userId, plan, lang } = await request.json()
-    if (!userId || !plan) return json({ error: 'userId and plan required' }, 400)
+    const { plan, lang } = await request.json()
+    const userId = auth.userId
+    if (!plan) return json({ error: 'plan required' }, 400)
     if (!(await db.getCredits(env, userId)).isPro) return json({ error: 'pro_required' }, 403)
     const token = await db.getNotionToken(env, userId)
     if (!token) return json({ needsAuth: true })
@@ -636,8 +730,7 @@ export async function handleApi(request, env, url) {
   // --- Intégration Jira (OAuth 3LO + création Epics/Stories) ---
 
   if (pathname === '/jira/status' && method === 'GET') {
-    const userId = searchParams.get('userId')
-    if (!userId) return json({ error: 'userId required' }, 400)
+    const userId = auth.userId
     const token = await db.getJiraToken(env, userId)
     return json({
       connected: !!token,
@@ -647,37 +740,24 @@ export async function handleApi(request, env, url) {
   }
 
   if (pathname === '/jira/authorize-url' && method === 'GET') {
-    const userId = searchParams.get('userId')
-    if (!userId) return json({ error: 'userId required' }, 400)
+    const userId = auth.userId
     if (!env.JIRA_CLIENT_ID) return json({ error: 'jira_not_configured' }, 500)
-    return json({ url: jira.buildAuthorizeUrl(env, userId) })
+    return json({ url: jira.buildAuthorizeUrl(env, await authorizeState(request, env, auth, 'jira')) })
   }
 
   if (pathname === '/jira/callback' && method === 'GET') {
-    const code = searchParams.get('code')
-    const state = searchParams.get('state') // = userId
-    const appUrl = env.APP_URL || '/'
-    if (!code || !state) return Response.redirect(`${appUrl}?jira=error`, 302)
-    try {
-      const tokenData = await jira.exchangeCode(env, code)
-      await db.saveJiraToken(env, state, tokenData)
-      return Response.redirect(`${appUrl}?jira=connected`, 302)
-    } catch {
-      return Response.redirect(`${appUrl}?jira=error`, 302)
-    }
+    return oauthCallback(request, env, url, 'jira')
   }
 
   if (pathname === '/jira/disconnect' && method === 'POST') {
-    const { userId } = await request.json()
-    if (!userId) return json({ error: 'userId required' }, 400)
+    const userId = auth.userId
     await db.deleteJiraToken(env, userId)
     return json({ ok: true })
   }
 
   // Liste les sites + projets accessibles, pour que l'utilisateur choisisse sa cible.
   if (pathname === '/jira/projects' && method === 'GET') {
-    const userId = searchParams.get('userId')
-    if (!userId) return json({ error: 'userId required' }, 400)
+    const userId = auth.userId
     const token = await db.getJiraToken(env, userId)
     if (!token) return json({ needsAuth: true })
     try {
@@ -696,15 +776,17 @@ export async function handleApi(request, env, url) {
 
   // Mémorise le site + projet choisis.
   if (pathname === '/jira/select' && method === 'POST') {
-    const { userId, cloudId, siteUrl, siteName, projectKey, projectName } = await request.json()
-    if (!userId || !cloudId || !projectKey) return json({ error: 'userId, cloudId and projectKey required' }, 400)
+    const { cloudId, siteUrl, siteName, projectKey, projectName } = await request.json()
+    const userId = auth.userId
+    if (!cloudId || !projectKey) return json({ error: 'cloudId and projectKey required' }, 400)
     await db.setJiraTarget(env, userId, { cloudId, siteUrl, siteName, projectKey, projectName })
     return json({ ok: true })
   }
 
   if (pathname === '/jira/export' && method === 'POST') {
-    const { userId, plan, lang } = await request.json()
-    if (!userId || !plan) return json({ error: 'userId and plan required' }, 400)
+    const { plan, lang } = await request.json()
+    const userId = auth.userId
+    if (!plan) return json({ error: 'plan required' }, 400)
     if (!(await db.getCredits(env, userId)).isPro) return json({ error: 'pro_required' }, 403)
     const token = await db.getJiraToken(env, userId)
     if (!token) return json({ needsAuth: true })
@@ -721,8 +803,7 @@ export async function handleApi(request, env, url) {
   // --- Intégration Linear (clé API personnelle, pas d'OAuth + création/mise à jour d'issues) ---
 
   if (pathname === '/linear/status' && method === 'GET') {
-    const userId = searchParams.get('userId')
-    if (!userId) return json({ error: 'userId required' }, 400)
+    const userId = auth.userId
     const token = await db.getLinearToken(env, userId)
     return json({
       connected: !!token,
@@ -733,8 +814,9 @@ export async function handleApi(request, env, url) {
   // Pas de popup OAuth pour Linear : l'utilisateur colle sa clé API personnelle, validée
   // ici en un appel avant d'être enregistrée.
   if (pathname === '/linear/connect' && method === 'POST') {
-    const { userId, apiKey } = await request.json()
-    if (!userId || !apiKey) return json({ error: 'userId and apiKey required' }, 400)
+    const { apiKey } = await request.json()
+    const userId = auth.userId
+    if (!apiKey) return json({ error: 'apiKey required' }, 400)
     try {
       await linear.validateApiKey(apiKey)
       await db.saveLinearToken(env, userId, apiKey)
@@ -745,15 +827,13 @@ export async function handleApi(request, env, url) {
   }
 
   if (pathname === '/linear/disconnect' && method === 'POST') {
-    const { userId } = await request.json()
-    if (!userId) return json({ error: 'userId required' }, 400)
+    const userId = auth.userId
     await db.deleteLinearToken(env, userId)
     return json({ ok: true })
   }
 
   if (pathname === '/linear/teams' && method === 'GET') {
-    const userId = searchParams.get('userId')
-    if (!userId) return json({ error: 'userId required' }, 400)
+    const userId = auth.userId
     const token = await db.getLinearToken(env, userId)
     if (!token) return json({ needsAuth: true })
     try {
@@ -765,15 +845,17 @@ export async function handleApi(request, env, url) {
   }
 
   if (pathname === '/linear/select' && method === 'POST') {
-    const { userId, teamId, teamKey, teamName } = await request.json()
-    if (!userId || !teamId) return json({ error: 'userId and teamId required' }, 400)
+    const { teamId, teamKey, teamName } = await request.json()
+    const userId = auth.userId
+    if (!teamId) return json({ error: 'teamId required' }, 400)
     await db.setLinearTarget(env, userId, { teamId, teamKey, teamName })
     return json({ ok: true })
   }
 
   if (pathname === '/linear/export' && method === 'POST') {
-    const { userId, plan, lang } = await request.json()
-    if (!userId || !plan) return json({ error: 'userId and plan required' }, 400)
+    const { plan, lang } = await request.json()
+    const userId = auth.userId
+    if (!plan) return json({ error: 'plan required' }, 400)
     if (!(await db.getCredits(env, userId)).isPro) return json({ error: 'pro_required' }, 403)
     const token = await db.getLinearToken(env, userId)
     if (!token) return json({ needsAuth: true })
@@ -789,8 +871,7 @@ export async function handleApi(request, env, url) {
   // --- Intégration Google Calendar (OAuth + sync calendrier éditorial/pub + date de lancement) ---
 
   if (pathname === '/google-calendar/status' && method === 'GET') {
-    const userId = searchParams.get('userId')
-    if (!userId) return json({ error: 'userId required' }, 400)
+    const userId = auth.userId
     const token = await db.getGoogleCalendarToken(env, userId)
     return json({
       connected: !!token,
@@ -799,37 +880,23 @@ export async function handleApi(request, env, url) {
   }
 
   if (pathname === '/google-calendar/authorize-url' && method === 'GET') {
-    const userId = searchParams.get('userId')
-    if (!userId) return json({ error: 'userId required' }, 400)
+    const userId = auth.userId
     if (!env.GOOGLE_CALENDAR_CLIENT_ID) return json({ error: 'google_calendar_not_configured' }, 500)
-    return json({ url: googleCalendar.buildAuthorizeUrl(env, userId) })
+    return json({ url: googleCalendar.buildAuthorizeUrl(env, await authorizeState(request, env, auth, 'google-calendar')) })
   }
 
   if (pathname === '/google-calendar/callback' && method === 'GET') {
-    const code = searchParams.get('code')
-    const state = searchParams.get('state') // = userId
-    const appUrl = env.APP_URL || '/'
-    if (!code || !state) return Response.redirect(`${appUrl}?googleCalendar=error`, 302)
-    try {
-      const tokenData = await googleCalendar.exchangeCode(env, code)
-      if (!tokenData.refreshToken) return Response.redirect(`${appUrl}?googleCalendar=error`, 302)
-      await db.saveGoogleCalendarToken(env, state, tokenData)
-      return Response.redirect(`${appUrl}?googleCalendar=connected`, 302)
-    } catch {
-      return Response.redirect(`${appUrl}?googleCalendar=error`, 302)
-    }
+    return oauthCallback(request, env, url, 'google-calendar')
   }
 
   if (pathname === '/google-calendar/disconnect' && method === 'POST') {
-    const { userId } = await request.json()
-    if (!userId) return json({ error: 'userId required' }, 400)
+    const userId = auth.userId
     await db.deleteGoogleCalendarToken(env, userId)
     return json({ ok: true })
   }
 
   if (pathname === '/google-calendar/calendars' && method === 'GET') {
-    const userId = searchParams.get('userId')
-    if (!userId) return json({ error: 'userId required' }, 400)
+    const userId = auth.userId
     const token = await db.getGoogleCalendarToken(env, userId)
     if (!token) return json({ needsAuth: true })
     try {
@@ -842,15 +909,17 @@ export async function handleApi(request, env, url) {
   }
 
   if (pathname === '/google-calendar/select' && method === 'POST') {
-    const { userId, calendarId, calendarName } = await request.json()
-    if (!userId || !calendarId) return json({ error: 'userId and calendarId required' }, 400)
+    const { calendarId, calendarName } = await request.json()
+    const userId = auth.userId
+    if (!calendarId) return json({ error: 'calendarId required' }, 400)
     await db.setGoogleCalendarTarget(env, userId, { calendarId, calendarName })
     return json({ ok: true })
   }
 
   if (pathname === '/google-calendar/export' && method === 'POST') {
-    const { userId, plan, lang } = await request.json()
-    if (!userId || !plan) return json({ error: 'userId and plan required' }, 400)
+    const { plan, lang } = await request.json()
+    const userId = auth.userId
+    if (!plan) return json({ error: 'plan required' }, 400)
     if (!(await db.getCredits(env, userId)).isPro) return json({ error: 'pro_required' }, 403)
     const token = await db.getGoogleCalendarToken(env, userId)
     if (!token) return json({ needsAuth: true })
@@ -867,8 +936,7 @@ export async function handleApi(request, env, url) {
   // --- Intégration GitHub (OAuth + création/mise à jour d'issues) ---
 
   if (pathname === '/github/status' && method === 'GET') {
-    const userId = searchParams.get('userId')
-    if (!userId) return json({ error: 'userId required' }, 400)
+    const userId = auth.userId
     const token = await db.getGithubToken(env, userId)
     return json({
       connected: !!token,
@@ -877,36 +945,23 @@ export async function handleApi(request, env, url) {
   }
 
   if (pathname === '/github/authorize-url' && method === 'GET') {
-    const userId = searchParams.get('userId')
-    if (!userId) return json({ error: 'userId required' }, 400)
+    const userId = auth.userId
     if (!env.GITHUB_CLIENT_ID) return json({ error: 'github_not_configured' }, 500)
-    return json({ url: github.buildAuthorizeUrl(env, userId) })
+    return json({ url: github.buildAuthorizeUrl(env, await authorizeState(request, env, auth, 'github')) })
   }
 
   if (pathname === '/github/callback' && method === 'GET') {
-    const code = searchParams.get('code')
-    const state = searchParams.get('state') // = userId
-    const appUrl = env.APP_URL || '/'
-    if (!code || !state) return Response.redirect(`${appUrl}?github=error`, 302)
-    try {
-      const accessToken = await github.exchangeCode(env, code)
-      await db.saveGithubToken(env, state, accessToken)
-      return Response.redirect(`${appUrl}?github=connected`, 302)
-    } catch {
-      return Response.redirect(`${appUrl}?github=error`, 302)
-    }
+    return oauthCallback(request, env, url, 'github')
   }
 
   if (pathname === '/github/disconnect' && method === 'POST') {
-    const { userId } = await request.json()
-    if (!userId) return json({ error: 'userId required' }, 400)
+    const userId = auth.userId
     await db.deleteGithubToken(env, userId)
     return json({ ok: true })
   }
 
   if (pathname === '/github/repos' && method === 'GET') {
-    const userId = searchParams.get('userId')
-    if (!userId) return json({ error: 'userId required' }, 400)
+    const userId = auth.userId
     const token = await db.getGithubToken(env, userId)
     if (!token) return json({ needsAuth: true })
     try {
@@ -918,15 +973,17 @@ export async function handleApi(request, env, url) {
   }
 
   if (pathname === '/github/select' && method === 'POST') {
-    const { userId, owner, repo } = await request.json()
-    if (!userId || !owner || !repo) return json({ error: 'userId, owner and repo required' }, 400)
+    const { owner, repo } = await request.json()
+    const userId = auth.userId
+    if (!owner || !repo) return json({ error: 'owner and repo required' }, 400)
     await db.setGithubTarget(env, userId, { owner, repo, repoFullName: `${owner}/${repo}` })
     return json({ ok: true })
   }
 
   if (pathname === '/github/export' && method === 'POST') {
-    const { userId, plan, lang } = await request.json()
-    if (!userId || !plan) return json({ error: 'userId and plan required' }, 400)
+    const { plan, lang } = await request.json()
+    const userId = auth.userId
+    if (!plan) return json({ error: 'plan required' }, 400)
     if (!(await db.getCredits(env, userId)).isPro) return json({ error: 'pro_required' }, 403)
     const token = await db.getGithubToken(env, userId)
     if (!token) return json({ needsAuth: true })
@@ -942,8 +999,7 @@ export async function handleApi(request, env, url) {
   // --- Préférences de notification par email ---
 
   if (pathname === '/notifications/prefs' && method === 'GET') {
-    const userId = searchParams.get('userId')
-    if (!userId) return json({ error: 'userId required' }, 400)
+    const userId = auth.userId
     const prefs = await db.getNotificationPrefs(env, userId)
     return json({
       email: prefs?.email || null,
@@ -958,8 +1014,8 @@ export async function handleApi(request, env, url) {
   }
 
   if (pathname === '/notifications/prefs' && method === 'POST') {
-    const { userId, email, agentDone, inactivityReminder, slackWebhookUrl, slackEnabled, veilleAutoRefresh, mentions, weeklyDigest } = await request.json()
-    if (!userId) return json({ error: 'userId required' }, 400)
+    const { email, agentDone, inactivityReminder, slackWebhookUrl, slackEnabled, veilleAutoRefresh, mentions, weeklyDigest } = await request.json()
+    const userId = auth.userId
     await db.setNotificationPrefs(env, userId, { email, agentDone, inactivityReminder, slackWebhookUrl, slackEnabled, veilleAutoRefresh, mentions, weeklyDigest })
     return json({ ok: true })
   }
@@ -969,8 +1025,7 @@ export async function handleApi(request, env, url) {
   const VALID_WEBHOOK_EVENTS = ['generation.completed', 'story.completed']
 
   if (pathname === '/webhooks' && method === 'GET') {
-    const userId = searchParams.get('userId')
-    if (!userId) return json({ error: 'userId required' }, 400)
+    const userId = auth.userId
     const hooks = await db.listWebhooks(env, userId)
     // Le secret n'est renvoyé qu'à la création (voir POST ci-dessous) — jamais relu ensuite,
     // même par son propriétaire, pour limiter la fenêtre d'exposition si le compte est compromis.
@@ -978,8 +1033,9 @@ export async function handleApi(request, env, url) {
   }
 
   if (pathname === '/webhooks' && method === 'POST') {
-    const { userId, url, events } = await request.json()
-    if (!userId || !url) return json({ error: 'userId and url required' }, 400)
+    const { url, events } = await request.json()
+    const userId = auth.userId
+    if (!url) return json({ error: 'url required' }, 400)
     let parsedUrl
     try { parsedUrl = new URL(url) } catch { return json({ error: 'invalid_url' }, 400) }
     if (parsedUrl.protocol !== 'https:') return json({ error: 'https_required' }, 400)
@@ -992,16 +1048,15 @@ export async function handleApi(request, env, url) {
 
   const webhookToggleMatch = pathname.match(/^\/webhooks\/([^/]+)\/toggle$/)
   if (webhookToggleMatch && method === 'POST') {
-    const { userId, enabled } = await request.json()
-    if (!userId) return json({ error: 'userId required' }, 400)
+    const { enabled } = await request.json()
+    const userId = auth.userId
     await db.updateWebhookEnabled(env, userId, webhookToggleMatch[1], !!enabled)
     return json({ ok: true })
   }
 
   const webhookMatch = pathname.match(/^\/webhooks\/([^/]+)$/)
   if (webhookMatch && method === 'DELETE') {
-    const userId = searchParams.get('userId')
-    if (!userId) return json({ error: 'userId required' }, 400)
+    const userId = auth.userId
     await db.deleteWebhook(env, userId, webhookMatch[1])
     return json({ ok: true })
   }
@@ -1010,13 +1065,15 @@ export async function handleApi(request, env, url) {
   // et retourne immédiatement ; le traitement réel se fait dans le consumer (queue()
   // dans generate.js), potentiellement bien après la fin de cette requête HTTP.
   if (pathname === '/agents/enqueue' && method === 'POST') {
-    const { planId, userId, type, input } = await request.json()
-    if (!planId || !userId || !type || !input) {
-      return json({ error: 'planId, userId, type and input required' }, 400)
+    const { planId, type, input } = await request.json()
+    const userId = auth.userId
+    if (!planId || !type || !input) {
+      return json({ error: 'planId, type and input required' }, 400)
     }
     if (!AGENT_TASK_TYPES.includes(type)) {
       return json({ error: `unknown agent type: ${type}` }, 400)
     }
+    if ((await planAccess(env, auth, planId)) === 'denied') return json({ error: 'forbidden' }, 403)
     const id = genTaskId()
     await db.createAgentTask(env, { id, planId, userId, type, input })
     await env.AGENT_TASKS_QUEUE.send({ taskId: id })
@@ -1026,13 +1083,15 @@ export async function handleApi(request, env, url) {
   if (pathname === '/agents/tasks' && method === 'GET') {
     const planId = searchParams.get('planId')
     if (!planId) return json({ error: 'planId required' }, 400)
-    return json(await db.listAgentTasksForPlan(env, planId))
+    const access = await planAccess(env, auth, planId)
+    if (access === 'denied') return json({ error: 'forbidden' }, 403)
+    const tasks = await db.listAgentTasksForPlan(env, planId)
+    return json(access === 'missing' && !auth.dev ? tasks.filter(t => t.userId === auth.userId) : tasks)
   }
 
   const agentTaskMatch = pathname.match(/^\/agents\/tasks\/([^/]+)$/)
   if (agentTaskMatch && method === 'DELETE') {
-    const userId = searchParams.get('userId')
-    if (!userId) return json({ error: 'userId required' }, 400)
+    const userId = auth.userId
     const deleted = await db.deleteAgentTask(env, userId, agentTaskMatch[1])
     if (!deleted) return json({ error: 'not found' }, 404)
     return json({ ok: true })
@@ -1043,8 +1102,7 @@ export async function handleApi(request, env, url) {
   // les plans, pas de table dédiée) et des routes /notification-prefs qui ne gèrent que
   // l'envoi email/Slack.
   if (pathname === '/notification-feed' && method === 'GET') {
-    const userId = searchParams.get('userId')
-    if (!userId) return json({ error: 'userId required' }, 400)
+    const userId = auth.userId
     const [items, unread] = await Promise.all([
       db.listNotifications(env, userId),
       db.countUnreadNotifications(env, userId)
@@ -1054,22 +1112,19 @@ export async function handleApi(request, env, url) {
 
   const notifReadMatch = pathname.match(/^\/notification-feed\/([^/]+)\/read$/)
   if (notifReadMatch && method === 'POST') {
-    const { userId } = await request.json()
-    if (!userId) return json({ error: 'userId required' }, 400)
+    const userId = auth.userId
     await db.markNotificationRead(env, userId, notifReadMatch[1])
     return json({ ok: true })
   }
 
   if (pathname === '/notification-feed/read-all' && method === 'POST') {
-    const { userId } = await request.json()
-    if (!userId) return json({ error: 'userId required' }, 400)
+    const userId = auth.userId
     await db.markAllNotificationsRead(env, userId)
     return json({ ok: true })
   }
 
   if (pathname === '/notification-feed' && method === 'DELETE') {
-    const userId = searchParams.get('userId')
-    if (!userId) return json({ error: 'userId required' }, 400)
+    const userId = auth.userId
     await db.deleteAllNotifications(env, userId)
     return json({ ok: true })
   }
@@ -1077,37 +1132,25 @@ export async function handleApi(request, env, url) {
   // Présence d'équipe (dashboard + menu de bascule d'espace) — heartbeat périodique côté
   // client tant qu'un plan de l'équipe est ouvert, voir PlanViewer.jsx.
   if (pathname === '/team-presence/heartbeat' && method === 'POST') {
-    const { teamId, userId, name, avatar } = await request.json()
-    if (!teamId || !userId) return json({ error: 'teamId and userId required' }, 400)
-    await db.heartbeatTeamPresence(env, { teamId, userId, name, avatar })
+    const { teamId, name, avatar } = await request.json()
+    if (!teamId) return json({ error: 'teamId required' }, 400)
+    await requireTeam(env, auth, teamId)
+    await db.heartbeatTeamPresence(env, { teamId, userId: auth.userId, name, avatar })
     return json({ ok: true })
   }
 
   if (pathname === '/team-presence' && method === 'GET') {
     const teamId = searchParams.get('teamId')
     if (!teamId) return json({ error: 'teamId required' }, 400)
+    await requireTeam(env, auth, teamId)
     return json(await db.listTeamPresence(env, teamId))
   }
 
   if (pathname === '/team-presence' && method === 'DELETE') {
     const teamId = searchParams.get('teamId')
-    const userId = searchParams.get('userId')
-    if (!teamId || !userId) return json({ error: 'teamId and userId required' }, 400)
-    await db.clearTeamPresence(env, teamId, userId)
+    if (!teamId) return json({ error: 'teamId required' }, 400)
+    await db.clearTeamPresence(env, teamId, auth.userId)
     return json({ ok: true })
-  }
-
-  if (pathname === '/checkout' && method === 'POST') {
-    const { userId, email, successUrl, cancelUrl, interval } = await request.json()
-    if (!userId || !successUrl || !cancelUrl) {
-      return json({ error: 'userId, successUrl and cancelUrl required' }, 400)
-    }
-    try {
-      const session = await createCheckoutSession(env, { userId, email, successUrl, cancelUrl, interval })
-      return json({ url: session.url })
-    } catch (err) {
-      return json({ error: err.message }, 500)
-    }
   }
 
   // Webhook Stripe : active/désactive le Pro selon l'abonnement. La signature est
@@ -1124,7 +1167,28 @@ export async function handleApi(request, env, url) {
     if (event.type === 'checkout.session.completed') {
       const session = event.data.object
       const userId = session.client_reference_id
-      if (userId) await db.setPro(env, userId, true, session.customer)
+      if (userId) {
+        await db.setPro(env, userId, true, session.customer)
+        // Confirmation du contrat par email (art. L221-13). Un échec ne doit pas faire
+        // rejouer le webhook : l'accès est déjà ouvert.
+        try {
+          const [subscription] = await listLiveSubscriptions(env, session.customer)
+          const email = session.customer_details?.email || session.customer_email
+          const lang = session.metadata?.lang === 'en' ? 'en' : 'fr'
+          const sent = await sendContractEmail(env, email,
+            lang === 'en' ? 'Your VelocityLaunch Pro subscription' : 'Votre abonnement VelocityLaunch Pro',
+            orderConfirmationLines(env, lang, subscription))
+          await recordContractRequest(env, { userId, type: 'order_confirmation', email, details: { subscription: subscription?.id, termsVersion: session.metadata?.termsVersion, sent } })
+        } catch (e) { console.log(`[billing] confirmation error: ${e.message}`) }
+      }
+    }
+
+    // Changement d'état (impayé définitif, reprise…) : l'accès Pro suit l'abonnement.
+    if (event.type === 'customer.subscription.updated') {
+      const subscription = event.data.object
+      const userId = await db.findUserIdByStripeCustomer(env, subscription.customer)
+      if (userId && PRO_STATUSES.includes(subscription.status)) await db.setPro(env, userId, true, subscription.customer)
+      if (userId && ['canceled', 'unpaid', 'incomplete_expired'].includes(subscription.status)) await db.setPro(env, userId, false, subscription.customer)
     }
 
     if (event.type === 'customer.subscription.deleted') {
@@ -1165,6 +1229,10 @@ export async function handleApi(request, env, url) {
         console.error('clerk webhook: saveSignupAttribution failed', err)
       }
     }
+
+    // Compte supprimé depuis Clerk : on résilie et on efface ses données. En cas d'échec, la
+    // réponse en erreur fait réessayer Clerk.
+    if (event.type === 'user.deleted' && event.data.id) await closeAccount(env, event.data.id)
 
     if (event.type === 'organization.created') {
       const org = event.data

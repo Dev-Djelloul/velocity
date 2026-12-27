@@ -58,6 +58,26 @@ export default function PrivacyPage({ lang, onBack }) {
           </section>
 
           <section>
+            <h2>{t(lang, 'modals.privacy.controllerHeading')}</h2>
+            <p>{t(lang, 'modals.privacy.controllerText')}</p>
+          </section>
+
+          <section>
+            <h2>{t(lang, 'modals.privacy.basisHeading')}</h2>
+            <p>{t(lang, 'modals.privacy.basisText')}</p>
+          </section>
+
+          <section>
+            <h2>{t(lang, 'modals.privacy.processorsHeading')}</h2>
+            <p>{t(lang, 'modals.privacy.processorsText')}</p>
+          </section>
+
+          <section>
+            <h2>{t(lang, 'modals.privacy.retentionHeading')}</h2>
+            <p>{t(lang, 'modals.privacy.retentionText')}</p>
+          </section>
+
+          <section>
             <h2>{t(lang, 'modals.privacy.rightsHeading')}</h2>
             <ul>
               <li><strong>{t(lang, 'modals.privacy.rightAccessLabel')}</strong> {t(lang, 'modals.privacy.rightAccessText')}</li>

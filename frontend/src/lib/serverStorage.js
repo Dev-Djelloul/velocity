@@ -2,33 +2,55 @@
 // (backend/src/workers/api.js). Best-effort : si VITE_BACKEND_URL n'est pas configurée,
 // ou si le réseau échoue, on se contente du localStorage local (voir planStorage.js /
 // draftStorage.js / creditTracker.js qui appellent ces fonctions en fire-and-forget).
+import { authHeaders } from './apiAuth'
+
 const BASE = import.meta.env.VITE_BACKEND_URL
 
 export const isServerConfigured = !!BASE
 
-async function safeFetch(path, options) {
+async function safeFetch(path, options = {}) {
   if (!BASE) return null
   try {
-    const res = await fetch(`${BASE}${path}`, options)
-    if (!res.ok) return null
+    const res = await fetch(`${BASE}${path}`, { ...options, headers: await authHeaders(options.headers) })
+    if (!res.ok) {
+      if (res.status === 429) await reportAiQuota(res, path)
+      return null
+    }
     return await res.json()
   } catch {
     return null
   }
 }
 
+// Quota d'appels IA atteint : l'application l'annonce (voir App.jsx) au lieu de laisser
+// l'écran retomber sans explication sur son contenu de secours. La traduction se lance toute
+// seule : elle ne l'annonce qu'une fois.
+export const AI_QUOTA_EVENT = 'velocity:ai-quota'
+let translationQuotaReported = false
+
+export async function reportAiQuota(res, path) {
+  const data = await res.json().catch(() => null)
+  if (data?.error !== 'ai_quota') return
+  if (path === '/translate') {
+    if (translationQuotaReported) return
+    translationQuotaReported = true
+  }
+  window.dispatchEvent(new CustomEvent(AI_QUOTA_EVENT, { detail: { scope: data.scope } }))
+}
+
 // teamId absent : plans personnels de userId. teamId fourni : plans partagés de cette
 // équipe (visibles par tout membre) — voir backend/src/lib/db.js pour la logique de scope.
 export function fetchPlans(userId, teamId) {
   const query = teamId ? `?userId=${encodeURIComponent(userId)}&teamId=${encodeURIComponent(teamId)}` : `?userId=${encodeURIComponent(userId)}`
-  return safeFetch(`/plans${query}`).then(r => r || [])
+  // null si le serveur ne répond pas ou refuse : l'appelant garde alors son cache local.
+  return safeFetch(`/plans${query}`)
 }
 
-export function pushPlan(userId, plan, teamId) {
+export function pushPlan(userId, plan, teamId, { snapshot = true } = {}) {
   return safeFetch('/plans', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ userId, plan, teamId: teamId || null })
+    body: JSON.stringify({ userId, plan, teamId: teamId || null, skipVersion: !snapshot })
   })
 }
 
@@ -123,7 +145,7 @@ export function fetchNotifications(userId, teamIds) {
 }
 
 export function fetchDrafts(userId) {
-  return safeFetch(`/drafts?userId=${encodeURIComponent(userId)}`).then(r => r || [])
+  return safeFetch(`/drafts?userId=${encodeURIComponent(userId)}`)
 }
 
 export function pushDraft(userId, draft) {
@@ -505,16 +527,56 @@ export function clearTeamPresence(teamId, userId) {
   return safeFetch(`/team-presence?teamId=${encodeURIComponent(teamId)}&userId=${encodeURIComponent(userId)}`, { method: 'DELETE' })
 }
 
-export function createCheckoutSession(userId, email, interval) {
-  return safeFetch('/checkout', {
+// Compte et abonnement : l'appelant a besoin du code d'erreur pour l'expliquer.
+async function accountRequest(path, method = 'GET', body) {
+  if (!BASE) return { ok: false, data: { error: 'not_configured' } }
+  try {
+    const res = await fetch(`${BASE}${path}`, {
+      method,
+      headers: await authHeaders({ 'Content-Type': 'application/json' }),
+      ...(body ? { body: JSON.stringify(body) } : {})
+    })
+    return { ok: res.ok, data: await res.json().catch(() => ({})) }
+  } catch {
+    return { ok: false, data: { error: 'network' } }
+  }
+}
+
+export function createCheckoutSession({ interval, lang, acceptTerms, immediateAccess }) {
+  return accountRequest('/checkout', 'POST', {
+    interval,
+    lang,
+    acceptTerms,
+    immediateAccess,
+    successUrl: `${window.location.origin}${window.location.pathname}?upgraded=1`,
+    cancelUrl: window.location.href
+  })
+}
+
+export const fetchSubscription = () => accountRequest('/subscription')
+export const cancelSubscription = lang => accountRequest('/subscription/cancel', 'POST', { lang })
+export const resumeSubscription = () => accountRequest('/subscription/resume', 'POST', {})
+export const withdrawSubscription = lang => accountRequest('/subscription/withdraw', 'POST', { lang })
+export const openBillingPortal = () => accountRequest('/subscription/portal', 'POST', { returnUrl: window.location.href })
+export const sendContractRequest = request => accountRequest('/contract-requests', 'POST', request)
+export const fetchAccountExport = () => accountRequest('/account/export')
+export const deleteAccount = () => accountRequest('/account', 'DELETE')
+
+// Fin d'une connexion Notion/Jira/GitHub/Google Agenda (voir lib/oauthReturn.js).
+export function completeOAuth(ticket) {
+  return safeFetch('/oauth/complete', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      userId,
-      email,
-      interval,
-      successUrl: `${window.location.origin}${window.location.pathname}?upgraded=1`,
-      cancelUrl: window.location.href
-    })
+    body: JSON.stringify({ ticket })
   })
+}
+
+// Traduction d'un lot de textes déjà générés (plan, notifications) — null si le serveur
+// est injoignable ou si la traduction échoue (voir lib/translate.js).
+export function requestTranslation(texts, targetLang) {
+  return safeFetch('/translate', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ texts, targetLang })
+  }).then(r => r?.translations || null)
 }

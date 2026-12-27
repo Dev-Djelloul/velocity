@@ -205,8 +205,15 @@ function drawRgpdSection(drawer, r, lang, resourceSeed) {
   drawer.drawParagraph(t(lang, 'rgpd.disclaimer'), { size: 8, f: drawer.fontItalic, color: drawer.colors.LIGHT_GRAY, before: 4 })
 }
 
+const AI_MARK = 'Contenu généré avec l\'aide de l\'IA / AI-assisted content (VelocityLaunch)'
+function markAsAiGenerated(pdfDoc) {
+  pdfDoc.setSubject(AI_MARK)
+  pdfDoc.setKeywords(['AI-generated', 'VelocityLaunch'])
+}
+
 export function exportJSON(plan) {
-  const blob = new Blob([JSON.stringify(plan, null, 2)], { type: 'application/json' })
+  const marked = { ...plan, aiDisclosure: { aiGenerated: true, tool: 'VelocityLaunch' } }
+  const blob = new Blob([JSON.stringify(marked, null, 2)], { type: 'application/json' })
   downloadBlob(blob, `${slug(plan.product?.name)}-launch-plan.json`)
 }
 
@@ -527,6 +534,7 @@ export async function exportPDF(plan, lang, branding) {
   drawRgpdSection(drawer, plan.rgpd, lang, plan?.id || plan?.product?.name || plan?.generatedAt)
   drawer.drawFooters('VelocityLaunch', pdfDoc.getPages())
 
+  markAsAiGenerated(pdfDoc)
   const finalBytes = await pdfDoc.save()
   downloadBlob(new Blob([finalBytes], { type: 'application/pdf' }), `${slug(plan.product?.name)}-launch-plan.pdf`)
 }
@@ -623,6 +631,7 @@ export async function exportComplianceReport(plan, lang, branding) {
   drawer.drawParagraph(t(lang, 'export.complianceDisclaimer'), { size: 8, f: fontItalic, color: colors.LIGHT_GRAY, before: 16 })
   drawer.drawFooters()
 
+  markAsAiGenerated(pdfDoc)
   const bytes = await pdfDoc.save()
   downloadBlob(new Blob([bytes], { type: 'application/pdf' }), `${slug(plan.product?.name)}-compliance-report.pdf`)
 }
@@ -769,6 +778,7 @@ async function preloadImages(imgMap) {
 export async function exportPPTX(plan, lang, branding) {
   const { default: PptxGenJS } = await import('pptxgenjs')
   const pptx = new PptxGenJS()
+  pptx.subject = AI_MARK
   pptx.defineLayout({ name: 'VL', width: 10, height: 5.63 })
   pptx.layout = 'VL'
 

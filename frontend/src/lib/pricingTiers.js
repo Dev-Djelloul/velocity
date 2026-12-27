@@ -49,14 +49,14 @@ export function getPricingTiers(lang) {
         : `billed ${Math.round(PRO_YEARLY_MONTHLY_EQUIVALENT * 12)}€/year, 2 months free`,
       cta: { type: 'checkout' },
       features: fr ? [
-        'Générations de plans illimitées',
+        'Générations de plans illimitées (usage raisonnable de l\'IA)',
         'Jusqu\'à 5 espaces d\'équipe',
         'Intégrations Notion, Jira & GitHub',
         'Export avancé (présentation PPTX)',
         'Historique complet & notifications d\'équipe',
         'Support prioritaire par email'
       ] : [
-        'Unlimited plan generations',
+        'Unlimited plan generations (fair use of AI)',
         'Up to 5 team spaces',
         'Notion, Jira & GitHub integrations',
         'Advanced export (PPTX presentation)',

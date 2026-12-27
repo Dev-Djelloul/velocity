@@ -1,5 +1,5 @@
 import { t } from '../lib/i18n'
-import { formatMoney } from '../lib/currency'
+import { formatMoney, formatNumber } from '../lib/currency'
 import { IconCoin, IconTrendingUp, IconTarget } from './Icons'
 import '../styles/FinancialsCard.css'
 
@@ -30,7 +30,7 @@ export default function FinancialsCard({ financials, lang }) {
         <div className="fin-tile" style={{ '--fin-color': '#06b6d4' }}>
           <div className="fin-icon"><IconTrendingUp width={16} height={16} /></div>
           <div className="fin-label">{t(lang, 'outputs.financials.runway')}</div>
-          <div className="fin-value">{runwayMonths} {t(lang, 'outputs.financials.months')}</div>
+          <div className="fin-value">{formatNumber(runwayMonths, lang)} {t(lang, 'outputs.financials.months')}</div>
         </div>
         <div className="fin-tile" style={{ '--fin-color': '#4ade80' }}>
           <div className="fin-icon"><IconTarget width={16} height={16} /></div>

@@ -47,10 +47,11 @@
    couleur. */
 .plan-sidebar {
   position: sticky;
-  top: 2rem;
+  /* Sous l'en-tête fixe, sinon le titre du sommaire reste caché derrière lui. */
+  top: calc(var(--header-height, 77px) + 0.75rem);
   flex-shrink: 0;
-  height: calc(100vh - 4rem);
-  max-height: calc(100vh - 4rem);
+  height: calc(100vh - var(--header-height, 77px) - 1.5rem);
+  max-height: calc(100vh - var(--header-height, 77px) - 1.5rem);
   background-color: var(--color-dashboard);
   background-image: radial-gradient(rgba(145, 132, 217, 0.3) 1px, transparent 1px);
   background-size: 18px 18px;
@@ -596,6 +597,14 @@
   border-bottom: 1px solid rgba(255, 255, 255, 0.06);
 }
 
+/* Commentaire ouvert depuis une notification. */
+.plan-sidebar-comment.is-focused {
+  padding: 0.45rem 0.5rem;
+  border-radius: 8px;
+  background: rgba(145, 132, 217, 0.18);
+  box-shadow: inset 2px 0 0 var(--color-accent);
+}
+
 .plan-sidebar-comment:last-child {
   border-bottom: none;
   padding-bottom: 0;
@@ -682,7 +691,7 @@
 }
 
 .plan-section-anchor {
-  scroll-margin-top: 2rem;
+  scroll-margin-top: calc(var(--header-height, 77px) + 0.75rem);
 }
 
 @media (max-width: 900px) {
@@ -707,6 +716,8 @@
 
   .plan-section-anchor { display: none; }
   .plan-section-anchor.is-active { display: block; }
+  /* La barre précédent/suivant reste collée sous l'en-tête : une section s'arrête en dessous. */
+  .plan-section-anchor { scroll-margin-top: calc(var(--header-height, 60px) + 4.75rem); }
 
   /* Barre compacte "repliée" (remplace l'ancienne grille d'icônes nues, peu lisible et peu
      pratique) : deux grands boutons précédent/suivant (faciles à taper au doigt) encadrent
@@ -727,7 +738,7 @@
        top:2rem, height:calc(100vh - 4rem) en base) — sans ces resets, la barre héritait
        de cette hauteur quasi pleine écran au lieu de son contenu naturel. */
     position: sticky;
-    top: 0.5rem;
+    top: calc(var(--header-height, 60px) + 0.4rem);
     height: auto;
     max-height: none;
     z-index: 20;

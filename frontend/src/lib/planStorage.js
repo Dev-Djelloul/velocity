@@ -44,7 +44,17 @@ function plansKey(userId, teamId) {
   return `plp_saved_plans_${userId}__${teamId || 'personal'}`
 }
 
-export function savePlan(plan) {
+// Dernier envoi au serveur par plan. Le partage et la collaboration en direct attendent qu'il
+// soit arrivé : le serveur vérifie que le plan est bien à vous avant d'y donner accès.
+const pendingPushes = new Map()
+
+export function waitForPendingSave(planId) {
+  return pendingPushes.get(planId)
+}
+
+// `snapshot: false` : n'ajoute pas d'entrée à la bibliothèque de versions (traduction, qui ne
+// change pas le contenu du plan et chasserait sinon les vraies versions).
+export function savePlan(plan, { snapshot = true } = {}) {
   if (!activeUserId) return plan
   const plans = getAllPlans()
   const isNew = !plan.id
@@ -72,17 +82,19 @@ export function savePlan(plan) {
   }
 
   localStorage.setItem(plansKey(activeUserId, planWithMeta.team_id), JSON.stringify(plans))
-  pushPlan(activeUserId, planWithMeta, planWithMeta.team_id)
+  pendingPushes.set(planWithMeta.id, pushPlan(activeUserId, planWithMeta, planWithMeta.team_id, { snapshot }))
   return planWithMeta
 }
 
 // Hydrate le cache local depuis le serveur (multi-appareil, et vue à jour des plans
 // d'équipe créés par d'autres membres) — appelé au login et à chaque changement d'équipe
-// active. Écrase toujours le cache local (même si le serveur renvoie une liste vide) pour
-// qu'un nouveau compte/espace ne se retrouve jamais avec les plans d'un contexte précédent.
+// active. Remplace le cache local de cet utilisateur et de cet espace (y compris par une
+// liste vide), mais le conserve si le serveur n'a pas répondu : une panne ou un refus
+// d'accès ne doit rien effacer.
 export async function syncPlansFromServer(userId, teamId) {
   const serverPlans = await fetchPlans(userId, teamId)
-  localStorage.setItem(plansKey(userId, teamId), JSON.stringify(serverPlans || []))
+  if (!Array.isArray(serverPlans)) return
+  localStorage.setItem(plansKey(userId, teamId), JSON.stringify(serverPlans))
 }
 
 export function getAllPlans() {
@@ -204,6 +216,7 @@ export async function createShareLink(planId) {
   // Un lien de partage n'a de sens que côté serveur (consultable depuis un autre
   // appareil/navigateur). Repli local si le backend est indisponible — le lien ne
   // fonctionnera alors que sur ce même navigateur.
+  await pendingPushes.get(planId)
   const server = await serverCreateShare(planId)
   if (server?.shareId) return server.shareId
 

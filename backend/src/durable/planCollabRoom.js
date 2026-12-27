@@ -1,8 +1,11 @@
 import * as Y from 'yjs'
-import { getPlan, getPlanOwnerAndTeam, createNotification } from '../lib/db'
+import { getPlan, getPlanOwnerAndTeam, createNotification, getSharePlanId } from '../lib/db'
+import { collabStillAllowed } from '../lib/auth'
 import { listOrganizationMembers } from '../lib/clerk'
 
 const PERSIST_DEBOUNCE_MS = 1500
+// Les droits sont revérifiés au plus tard toutes les 30 s d'activité sur la salle.
+const ACCESS_TTL_MS = 30 * 1000
 
 // Une instance par plan (adressée par idFromName(planId)) : relaie les mises à jour Yjs
 // binaires entre tous les clients connectés au même plan, et persiste l'état fusionné en
@@ -16,6 +19,7 @@ export class PlanCollabRoom {
     this.env = env
     this.doc = new Y.Doc()
     this.sessions = new Map() // WebSocket -> { id, name, color, section }
+    this.inbox = Promise.resolve() // messages traités un par un, dans leur ordre d'arrivée
     this.hydrated = null
     this.persistTimer = null
     this.planId = null
@@ -27,6 +31,18 @@ export class PlanCollabRoom {
   }
 
   async fetch(request) {
+    // Appel interne (le Worker ne transmet que des ouvertures de WebSocket) : plan supprimé,
+    // on efface aussi sa copie de travail.
+    if (request.method === 'DELETE') {
+      clearTimeout(this.persistTimer)
+      this.persistTimer = null
+      for (const ws of this.sessions.keys()) { try { ws.close(4403, 'plan deleted') } catch { /* déjà fermée */ } }
+      this.sessions.clear()
+      this.doc = new Y.Doc()
+      this.hydrated = null
+      await this.state.storage.deleteAll()
+      return new Response(null, { status: 204 })
+    }
     if (request.headers.get('Upgrade') !== 'websocket') {
       return new Response('expected websocket', { status: 400 })
     }
@@ -37,9 +53,20 @@ export class PlanCollabRoom {
     server.accept()
 
     const clientId = crypto.randomUUID().slice(0, 8)
-    this.sessions.set(server, { id: clientId, name: '', avatar: null, color: '', section: null, userId: null })
+    // Identité et droits posés par le Worker (voir lib/auth.js collabAccess) : 'write'
+    // (propriétaire ou membre de l'équipe), 'read' (visiteur d'un lien partagé) ou 'dev'.
+    const mode = request.headers.get('x-collab-mode')
+    const userId = request.headers.get('x-collab-user') || null
+    const share = request.headers.get('x-collab-share') || null
+    this.sessions.set(server, { id: clientId, name: '', avatar: null, color: '', section: null, userId, mode, share, checkedAt: Date.now() })
 
-    server.addEventListener('message', (evt) => this.handleMessage(server, evt.data))
+    // Avant de relayer quoi que ce soit, on coupe les personnes qui n'ont plus accès : ainsi
+    // elles ne reçoivent rien de ce qui suit leur retrait.
+    server.addEventListener('message', (evt) => {
+      this.inbox = this.inbox
+        .then(async () => { await this.dropRevokedSessions(); this.handleMessage(server, evt.data) })
+        .catch(e => console.log(`[collab] message error: ${e.message}`))
+    })
     const cleanup = () => this.handleClose(server)
     server.addEventListener('close', cleanup)
     server.addEventListener('error', cleanup)
@@ -47,7 +74,20 @@ export class PlanCollabRoom {
     server.send(JSON.stringify({ type: 'init', id: clientId, update: Array.from(Y.encodeStateAsUpdate(this.doc)) }))
     this.broadcastPresence()
 
-    return new Response(null, { status: 101, webSocket: client })
+    // Le navigateur exige qu'on confirme le sous-protocole qu'il a proposé.
+    const headers = request.headers.has('Sec-WebSocket-Protocol') ? { 'Sec-WebSocket-Protocol': 'velocity' } : {}
+    return new Response(null, { status: 101, webSocket: client, headers })
+  }
+
+  async dropRevokedSessions() {
+    const stale = [...this.sessions].filter(([, s]) => Date.now() - s.checkedAt >= ACCESS_TTL_MS)
+    if (!stale.length || !this.env.DB) return
+    await Promise.all(stale.map(async ([ws, session]) => {
+      session.checkedAt = Date.now()
+      if (await collabStillAllowed(this.env, session, this.planId, getSharePlanId)) return
+      this.handleClose(ws)
+      try { ws.close(4403, 'access revoked') } catch { /* déjà fermée */ }
+    }))
   }
 
   async hydrate(planId) {
@@ -74,17 +114,20 @@ export class PlanCollabRoom {
   }
 
   handleMessage(ws, raw) {
+    if (!this.sessions.has(ws)) return
     let msg
     try { msg = JSON.parse(raw) } catch { return }
     if (msg.type === 'ping') {
       try { ws.send(JSON.stringify({ type: 'pong' })) } catch { /* la socket sera nettoyée au close */ }
     } else if (msg.type === 'update') {
+      const session = this.sessions.get(ws)
+      if (!session || session.mode === 'read') return
       try {
         Y.applyUpdate(this.doc, new Uint8Array(msg.update))
       } catch { return }
-      const session = this.sessions.get(ws)
-      const editorName = msg.name || session?.name || null
-      const editorUserId = msg.userId || session?.userId || null
+      const editorName = msg.name || session.name || null
+      // L'identité vérifiée prime ; en développement local seulement, celle du message.
+      const editorUserId = session.userId || (session.mode === 'dev' ? msg.userId : null)
       this.relay(ws, { type: 'update', update: msg.update, name: editorName })
       // Un simple nom ne suffit pas à exclure l'auteur·e de la notification qu'il/elle
       // vient de déclencher (deux personnes peuvent partager un prénom) : on garde le
@@ -95,11 +138,14 @@ export class PlanCollabRoom {
     } else if (msg.type === 'presence') {
       const session = this.sessions.get(ws)
       if (session) {
-        session.name = msg.name || session.name
-        session.avatar = msg.avatar || null
+        // Un visiteur d'un lien partagé reste anonyme : il ne peut pas se faire passer pour
+        // quelqu'un de l'équipe dans la barre de présence.
+        const visitor = session.mode === 'read'
+        session.name = visitor ? (msg.name === 'Anonymous' ? 'Anonymous' : 'Anonyme') : (msg.name || session.name)
+        session.avatar = visitor ? null : (msg.avatar || null)
         session.color = msg.color || session.color
         session.section = msg.section || null
-        session.userId = msg.userId || session.userId
+        if (session.mode === 'dev') session.userId = msg.userId || session.userId
       }
       this.broadcastPresence()
     }
@@ -122,8 +168,10 @@ export class PlanCollabRoom {
   broadcastPresence() {
     const peers = [...this.sessions.values()].filter(p => p.name)
     const data = JSON.stringify({ type: 'presence', peers })
-    for (const ws of this.sessions.keys()) {
-      try { ws.send(data) } catch { /* ignore */ }
+    // Un visiteur voit qui est là (nom, photo), pas les identifiants de compte.
+    const visitorData = JSON.stringify({ type: 'presence', peers: peers.map(({ userId, mode, ...peer }) => peer) })
+    for (const [ws, session] of this.sessions) {
+      try { ws.send(session.mode === 'read' ? visitorData : data) } catch { /* ignore */ }
     }
   }
 

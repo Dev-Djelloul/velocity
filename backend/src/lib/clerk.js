@@ -73,6 +73,10 @@ export async function listOrganizationMembers(env, organizationId) {
   })).filter(m => m.userId)
 }
 
+export async function deleteClerkUser(env, userId) {
+  await clerkRequest(env, `/users/${userId}`, { method: 'DELETE' })
+}
+
 export async function deleteOrganization(env, organizationId) {
   await clerkRequest(env, `/organizations/${organizationId}`, { method: 'DELETE' })
 }

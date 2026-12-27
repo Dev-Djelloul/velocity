@@ -2,7 +2,6 @@ import { t } from '../lib/i18n'
 import { IconArrowLeft, IconLink } from './Icons'
 import IntegrationsPanel from './IntegrationsPanel'
 import WebhooksSection from './WebhooksSection'
-import integrationsBackground from '../../assets/img/hiw-gallery-crowd.webp'
 import '../styles/AccountPage.css'
 import '../styles/SettingsPage.css'
 import '../styles/IntegrationsPage.css'
@@ -15,7 +14,6 @@ import '../styles/IntegrationsPage.css'
 export default function IntegrationsPage({ lang, userId, onBack }) {
   return (
     <div className="integrations-page">
-      <div className="integrations-page-bg" style={{ backgroundImage: `url(${integrationsBackground})` }} aria-hidden="true" />
       <div className="account-page integrations-page-inner">
         <button className="account-back-btn" onClick={onBack}>
           <IconArrowLeft width={16} height={16} /> {t(lang, 'settings.backToApp')}
