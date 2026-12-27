@@ -1891,6 +1891,8 @@ export const translations = {
       cookies: 'Cookies',
       security: 'Sécurité',
       rightsReserved: 'Tous droits réservés.',
+      publishedBy: 'Édité par',
+      registrationPending: 'immatriculation en cours',
       madeWith: 'Construit avec 🧡 pour les makers et founders'
     },
     calendar: {
@@ -4158,6 +4160,8 @@ export const translations = {
       cookies: 'Cookies',
       security: 'Security',
       rightsReserved: 'All rights reserved.',
+      publishedBy: 'Published by',
+      registrationPending: 'registration pending',
       madeWith: 'Built with 🧡 for makers and founders'
     },
     calendar: {

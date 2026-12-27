@@ -3,15 +3,17 @@
 // d'abonnement reste fermé sur le site. Ouvrir ensuite les ventes côté serveur avec
 // SALES_ENABLED = "true" (backend/wrangler.toml).
 export const LEGAL_INFO = {
-  publisherName: '',      // Nom et prénom (micro-entreprise) ou raison sociale
-  legalForm: '',          // Ex. : « Entrepreneur individuel (micro-entreprise) », « SASU au capital de 1 000 € »
-  address: '',            // Adresse du siège
-  siret: '',              // SIREN ou SIRET
+  publisherName: 'Djelloul ABID (EI)', // Nom et prénom (micro-entreprise) ou raison sociale
+  tradeName: 'Digital Blue Skye',       // Nom commercial
+  legalForm: 'Entrepreneur individuel (micro-entreprise)',
+  address: '4 rue de la Folie-Méricourt, 75011 Paris, France',
+  siret: '534 595 814',   // SIREN ou SIRET
+  registrationPending: true, // Retirer une fois l'immatriculation validée (greffe, INSEE)
   rcs: '',                // Ex. : « RCS Paris 123 456 789 » (laisser vide si non concerné)
-  phone: '',              // Numéro réellement joignable
+  phone: '+33 7 69 02 31 08',
   email: 'contact@digitalblueskye.com',
-  director: '',           // Directeur·rice de la publication
-  vatFranchise: null,     // true : franchise en base (pas de TVA) ; false : assujetti
+  director: 'Djelloul ABID',
+  vatFranchise: true,     // true : franchise en base (pas de TVA) ; false : assujetti
   vatNumber: '',          // Numéro de TVA intracommunautaire, si assujetti
   mediator: {
     name: '',             // Médiateur de la consommation auquel l'éditeur a adhéré
