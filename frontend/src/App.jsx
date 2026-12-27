@@ -28,7 +28,7 @@ import SpacePage from './components/SpacePage'
 import DashboardHome from './components/DashboardHome'
 import SettingsPage from './components/SettingsPage'
 import AuthPage from './components/AuthPage'
-import { AboutModal, CareersModal, ContactModal } from './components/CompanyModals'
+import { AboutModal, CareersModal, CommitmentsModal, ContactModal } from './components/CompanyModals'
 import { PricingModal, ChangelogModal, RoadmapModal, FeaturesModal } from './components/ProductModals'
 import { PrivacyModal, TermsModal, CookiesModal } from './components/LegalModals'
 import { generatePlan } from './lib/planGenerator'
@@ -1466,6 +1466,7 @@ export default function App() {
       {activeModal === 'security' && <SecurityPage lang={lang} onClose={() => setActiveModal(null)} />}
       {activeModal === 'about' && <AboutModal lang={lang} onClose={() => setActiveModal(null)} />}
       {activeModal === 'careers' && <CareersModal lang={lang} onClose={() => setActiveModal(null)} onContactClick={() => setActiveModal('contact')} />}
+      {activeModal === 'commitments' && <CommitmentsModal lang={lang} onClose={() => setActiveModal(null)} />}
       {activeModal === 'contact' && <ContactModal lang={lang} onClose={() => setActiveModal(null)} />}
       {activeModal === 'pricing' && (
         <PricingModal

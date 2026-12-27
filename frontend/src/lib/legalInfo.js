@@ -10,7 +10,7 @@ export const LEGAL_INFO = {
   siret: '534 595 814',   // SIREN ou SIRET
   registrationPending: true, // Retirer une fois l'immatriculation validée (greffe, INSEE)
   rcs: '',                // Ex. : « RCS Paris 123 456 789 » (laisser vide si non concerné)
-  phone: '+33 7 69 02 31 08',
+  phone: '',
   email: 'contact@digitalblueskye.com',
   director: 'Djelloul ABID',
   vatFranchise: true,     // true : franchise en base (pas de TVA) ; false : assujetti
