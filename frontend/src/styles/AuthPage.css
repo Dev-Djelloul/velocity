@@ -316,6 +316,12 @@
   flex-shrink: 0 !important;
 }
 
+/* Les logos Apple et GitHub fournis par Clerk sont noirs : invisibles sur fond sombre. */
+:root:not([data-theme="light"]) .auth-clerk-widget .cl-providerIcon__apple,
+:root:not([data-theme="light"]) .auth-clerk-widget .cl-providerIcon__github {
+  filter: invert(1);
+}
+
 .auth-clerk-widget .cl-dividerRow {
   margin: 1rem 0 !important;
 }
