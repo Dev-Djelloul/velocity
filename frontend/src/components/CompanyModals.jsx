@@ -34,6 +34,19 @@ export function AboutModal({ lang, onClose }) {
   )
 }
 
+export function CommitmentsModal({ lang, onClose }) {
+  return (
+    <InfoModal icon={<IconCheckCircle width={26} height={26} />} title={t(lang, 'modals.commitments.title')} onClose={onClose}>
+      {['plans', 'data', 'consent', 'ai', 'cancel'].map(key => (
+        <section key={key}>
+          <h2>{t(lang, `modals.commitments.${key}Heading`)}</h2>
+          <p>{t(lang, `modals.commitments.${key}Text`)}</p>
+        </section>
+      ))}
+    </InfoModal>
+  )
+}
+
 export function CareersModal({ lang, onClose, onContactClick }) {
   return (
     <InfoModal icon={<IconBriefcase width={26} height={26} />} title={t(lang, 'modals.careers.title')} onClose={onClose}>

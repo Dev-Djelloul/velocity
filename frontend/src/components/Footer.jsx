@@ -41,6 +41,7 @@ export default function Footer({ lang, onOpenModal, onNavigateFeatures }) {
             <li><button className="footer-link" onClick={() => onOpenModal('about')}>{t(lang, 'footer.about')}</button></li>
             <li><a href={BLOG_URL} target="_blank" rel="noopener noreferrer">{t(lang, 'footer.blog')} <IconExternalLink width={12} height={12} /></a></li>
             <li><button className="footer-link" onClick={() => onOpenModal('careers')}>{t(lang, 'footer.careers')}</button></li>
+            <li><button className="footer-link" onClick={() => onOpenModal('commitments')}>{t(lang, 'footer.commitments')}</button></li>
           </ul>
         </div>
 
