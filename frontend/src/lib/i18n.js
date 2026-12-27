@@ -897,6 +897,13 @@ export const translations = {
         title: 'Changelog',
         entries: [
           {
+            date: '27 décembre 2026',
+            title: 'Espace d\'équipe plus lisible',
+            items: [
+              'Cartes réordonnées (activité, membres, plans, budget) et budget cumulé lisible en thème sombre'
+            ]
+          },
+          {
             date: '26 décembre 2026',
             title: 'Écrans plus sobres en clair comme en sombre, et démo corrigée',
             items: [
@@ -3151,6 +3158,13 @@ export const translations = {
       changelog: {
         title: 'Changelog',
         entries: [
+          {
+            date: 'December 27, 2026',
+            title: 'A clearer team space',
+            items: [
+              'Cards reordered (activity, members, plans, budget) and the combined budget is readable in the dark theme'
+            ]
+          },
           {
             date: 'December 26, 2026',
             title: 'Calmer screens in light and dark, and a fixed demo',

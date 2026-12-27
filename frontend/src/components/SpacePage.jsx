@@ -203,6 +203,19 @@ export default function SpacePage({ lang, onBack, onLoadPlan, onLoadDraft, onCre
 
       {isTeam && stats && (
         <div className="space-dashboard">
+          <div className="space-dashboard-tile space-dashboard-tile-white">
+            <span className="space-dashboard-icon"><IconClock width={16} height={16} /></span>
+            <span className="space-dashboard-value space-dashboard-value-sm">
+              {stats.lastActivity ? formatFullDateTime(stats.lastActivity, lang) : (lang === 'fr' ? 'Aucune' : 'None')}
+            </span>
+            <span className="space-dashboard-label">{lang === 'fr' ? 'Dernière activité' : 'Last activity'}</span>
+          </div>
+          <div className="space-dashboard-tile space-dashboard-tile-blue">
+            <span className="space-dashboard-icon"><IconUsers width={16} height={16} /></span>
+            <span className="space-dashboard-value">{stats.memberCount}</span>
+            <span className="space-dashboard-label">{lang === 'fr' ? 'Membres' : 'Members'}</span>
+            <MembersPresenceRow teamId={team.teamId} members={team.members} lang={lang} />
+          </div>
           <div className="space-dashboard-tile space-dashboard-tile-violet">
             <span className="space-dashboard-icon"><IconClipboard width={16} height={16} /></span>
             <span className="space-dashboard-value">{stats.planCount}</span>
@@ -227,25 +240,12 @@ export default function SpacePage({ lang, onBack, onLoadPlan, onLoadDraft, onCre
               </div>
             )}
           </div>
-          <div className="space-dashboard-tile space-dashboard-tile-blue">
-            <span className="space-dashboard-icon"><IconUsers width={16} height={16} /></span>
-            <span className="space-dashboard-value">{stats.memberCount}</span>
-            <span className="space-dashboard-label">{lang === 'fr' ? 'Membres' : 'Members'}</span>
-            <MembersPresenceRow teamId={team.teamId} members={team.members} lang={lang} />
-          </div>
           <button className="space-dashboard-tile space-dashboard-tile-cyan space-dashboard-tile-clickable" onClick={() => setShowBudgetDetail(true)}>
             <span className="space-dashboard-icon"><IconCoin width={16} height={16} /></span>
             <span className="space-dashboard-value">{stats.totalBudget.toLocaleString(lang === 'fr' ? 'fr-FR' : 'en-US')}€</span>
             <span className="space-dashboard-label">{lang === 'fr' ? 'Budget cumulé' : 'Combined budget'}</span>
             <span className="space-dashboard-tile-cta">{lang === 'fr' ? 'Détails en cliquant' : 'Click for details'}</span>
           </button>
-          <div className="space-dashboard-tile space-dashboard-tile-white">
-            <span className="space-dashboard-icon"><IconClock width={16} height={16} /></span>
-            <span className="space-dashboard-value space-dashboard-value-sm">
-              {stats.lastActivity ? formatFullDateTime(stats.lastActivity, lang) : (lang === 'fr' ? 'Aucune' : 'None')}
-            </span>
-            <span className="space-dashboard-label">{lang === 'fr' ? 'Dernière activité' : 'Last activity'}</span>
-          </div>
         </div>
       )}
 

@@ -167,6 +167,8 @@ img.space-page-avatar {
    autres tuiles, purement décoratives. */
 .space-dashboard-tile-clickable {
   font: inherit;
+  /* Un <button> n'hérite pas de la couleur du texte : noir illisible en thème sombre. */
+  color: var(--color-text-primary);
   text-align: left;
   cursor: pointer;
   width: 100%;
