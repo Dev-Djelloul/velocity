@@ -9,6 +9,7 @@ import ganttFr from '../../assets/img/preview-gantt-fr.webp'
 import ganttEn from '../../assets/img/preview-gantt-en.webp'
 import forecastFr from '../../assets/img/preview-forecast-fr.webp'
 import forecastEn from '../../assets/img/preview-forecast-en.webp'
+import Signature from './Signature'
 import '../styles/Landing.css'
 
 // Captures réelles de l'application sur le plan de démonstration (1440 px de large).
@@ -298,11 +299,7 @@ export default function Landing({ lang, onStartClick, onOpenDemo, onDiscoverClic
           <p>{tLanding(lang, 'founder.why')}</p>
           <p>{tLanding(lang, 'founder.invite')}</p>
           <div className="founder-signature-wrap">
-            <a className="signature" href="https://digitalblueskye.com/" target="_blank" rel="noopener author"
-              aria-label="Founded & Designed by Digital Blue Skye" title="digitalblueskye.com" draggable="false">
-              <span><small>Founded &amp;<br />Designed by</small></span>
-              <img src="/img/dbs.jpg" alt="Digital Blue Skye" width="44" height="33" />
-            </a>
+            <Signature />
           </div>
         </div>
 

@@ -173,6 +173,12 @@
   margin-bottom: 0;
 }
 
+.footer-signature {
+  display: flex;
+  justify-content: center;
+  margin: 1.25rem 0;
+}
+
 .footer-brand-highlight {
   color: var(--color-primary);
   font-weight: var(--font-weight-semibold);
