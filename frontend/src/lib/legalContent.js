@@ -13,12 +13,13 @@ const vat = (lang) => {
 const notices = {
   fr: () => ({
     title: 'Mentions légales',
-    updated: 'Mise à jour : 26 décembre 2026',
+    updated: 'Mise à jour : 27 décembre 2026',
     sections: [
       { h: 'Éditeur', l: [
         `${field(i.publisherName, 'nom ou raison sociale')}, ${field(i.legalForm, 'forme juridique')}`,
+        `Nom commercial : ${i.tradeName}`,
         `Adresse : ${field(i.address, 'adresse')}`,
-        `SIREN / SIRET : ${field(i.siret, 'SIRET')}${i.rcs ? ` · ${i.rcs}` : ''}`,
+        `SIREN / SIRET : ${field(i.siret, 'SIRET')}${i.registrationPending ? ' (immatriculation en cours)' : ''}${i.rcs ? ` · ${i.rcs}` : ''}`,
         `Email : ${i.email}`,
         `Téléphone : ${field(i.phone, 'téléphone')}`,
         vat('fr')
@@ -32,12 +33,13 @@ const notices = {
   }),
   en: () => ({
     title: 'Legal notice',
-    updated: 'Updated: December 26, 2026',
+    updated: 'Updated: December 27, 2026',
     sections: [
       { h: 'Publisher', l: [
         `${field(i.publisherName, 'name or company name')}, ${field(i.legalForm, 'legal form')}`,
+        `Trade name: ${i.tradeName}`,
         `Address: ${field(i.address, 'address')}`,
-        `SIREN / SIRET: ${field(i.siret, 'SIRET')}${i.rcs ? ` · ${i.rcs}` : ''}`,
+        `SIREN / SIRET: ${field(i.siret, 'SIRET')}${i.registrationPending ? ' (registration pending)' : ''}${i.rcs ? ` · ${i.rcs}` : ''}`,
         `Email: ${i.email}`,
         `Phone: ${field(i.phone, 'phone')}`,
         vat('en')
