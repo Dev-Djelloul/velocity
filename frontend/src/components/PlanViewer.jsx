@@ -121,6 +121,7 @@ export default function PlanViewer({ plan: initialPlan, justGenerated, onReset, 
   const lastSavedPlanRef = useRef(initialPlan)
   const [showExport, setShowExport] = useState(false)
   const [showCoverPicker, setShowCoverPicker] = useState(false)
+  const [showBgPicker, setShowBgPicker] = useState(false)
   const [budget, setBudget] = useState(plan.marketing.totalBudget)
   const [totalBudget, setTotalBudget] = useState(resolveBudgetAmount(plan.resources?.totalBudget))
   const [timelineWeeks, setTimelineWeeks] = useState(weeksFromKey(plan.resources?.timelineWeeks))
@@ -657,6 +658,18 @@ export default function PlanViewer({ plan: initialPlan, justGenerated, onReset, 
   // haut de page) — même circuit immédiat que coverImage ci-dessus. Le flou est activé par
   // défaut (comme les fonds de Mon Espace/Mon compte...) mais désactivable, l'image choisie
   // ici pouvant déjà être discrète (motif, dégradé...) et ne pas en avoir besoin.
+  const updatePageBackground = (value) => {
+    const nextPlan = { ...plan, pageBackground: value, pageBackgroundBlur: value ? (plan.pageBackgroundBlur ?? true) : plan.pageBackgroundBlur }
+    setPlan(nextPlan)
+    if (plan.id) savePlan(nextPlan)
+  }
+
+  const togglePageBackgroundBlur = () => {
+    const nextPlan = { ...plan, pageBackgroundBlur: !(plan.pageBackgroundBlur ?? true) }
+    setPlan(nextPlan)
+    if (plan.id) savePlan(nextPlan)
+  }
+
   // Appartenance à la galerie privée : opt-in explicite (contrairement à l'ancienne version
   // qui listait automatiquement tous les plans) — même circuit immédiat que la couverture
   // ci-dessus, indépendant du bouton "Enregistrer".
@@ -843,6 +856,13 @@ export default function PlanViewer({ plan: initialPlan, justGenerated, onReset, 
           </span>
         </div>
       )}
+      {plan.pageBackground && (
+        <div
+          className={`plan-page-bg${(plan.pageBackgroundBlur ?? true) ? ' page-bg-blur' : ''}`}
+          style={{ backgroundImage: `url(${plan.pageBackground})` }}
+          aria-hidden="true"
+        />
+      )}
     {/* Hors de .plan-viewer-layout (rangée sommaire + contenu) : placé dedans, le bandeau
         devenait une colonne et écrasait le plan partagé sur ordinateur. */}
     {readOnly && (
@@ -943,6 +963,16 @@ export default function PlanViewer({ plan: initialPlan, justGenerated, onReset, 
 
       {!readOnly && plan.id && (
         <div className="plan-bg-controls">
+          <button className="plan-cover-banner-btn" onClick={() => setShowBgPicker(true)}>
+            <IconImage width={14} height={14} />
+            {plan.pageBackground ? t(lang, 'app.pageBgChange') : t(lang, 'app.pageBgAdd')}
+          </button>
+          {plan.pageBackground && (
+            <button className={`plan-cover-banner-btn${(plan.pageBackgroundBlur ?? true) ? ' active' : ''}`} onClick={togglePageBackgroundBlur}>
+              <IconDroplet width={14} height={14} />
+              {(plan.pageBackgroundBlur ?? true) ? t(lang, 'app.pageBgBlurOn') : t(lang, 'app.pageBgBlurOff')}
+            </button>
+          )}
         </div>
       )}
 
@@ -1154,6 +1184,17 @@ export default function PlanViewer({ plan: initialPlan, justGenerated, onReset, 
           hasCover={!!plan.coverImage}
           onChange={updateCoverImage}
           onClose={() => setShowCoverPicker(false)}
+        />
+      )}
+
+      {showBgPicker && (
+        <CoverPicker
+          lang={lang}
+          hasCover={!!plan.pageBackground}
+          onChange={updatePageBackground}
+          onClose={() => setShowBgPicker(false)}
+          title={t(lang, 'app.pageBgTitle')}
+          removeLabel={t(lang, 'app.pageBgRemove')}
         />
       )}
 

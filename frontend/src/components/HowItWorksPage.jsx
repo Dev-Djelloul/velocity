@@ -176,7 +176,10 @@ export default function HowItWorksPage({ lang, onStartClick }) {
       </section>
 
       {/* Final CTA */}
-      <section className="hiw-final-cta">
+      <section
+        className="hiw-final-cta"
+        style={{ backgroundImage: 'url("/assets/ai-images/cinematic-photo-of-a-focused-tech-founder-working-.png")' }}
+      >
         <div className="hiw-final-cta-content">
           <h2>{tLanding(lang, 'hiw.ctaTitle')}</h2>
           <p>{tLanding(lang, 'hiw.ctaSubtitle')}</p>

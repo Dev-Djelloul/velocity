@@ -439,19 +439,10 @@ export default function App() {
         syncDraftsFromServer(userId),
         syncCreditsFromServer(userId)
       ]).then(() => setDataVersion(v => v + 1))
-      if (pendingDemoData) {
-        loadDemoPlan(pendingDemoData)
-        setPendingDemoData(null)
-      } else if (pendingDuplicatePlan) {
-        // Repris après inscription : voir handleDuplicateReadOnlyPlan ci-dessous —
-        // dupliquer un plan partagé en lecture seule nécessite un compte.
-        const copy = duplicatePlan(pendingDuplicatePlan, lang)
-        handleLoadFromHistory(copy)
-        setPendingDuplicatePlan(null)
-      } else {
-        // Un accès direct aux pages légales (lien reçu par email, par exemple) reste dessus.
-        setCurrentPage(page => authIntent || (DIRECT_PAGES.includes(page) ? page : 'dashboard'))
-      }
+      // Une démo ou une duplication en attente est reprise plus bas, par un effet déclaré
+      // après le garde-fou de navigation : c'est lui qui a le dernier mot sur la page.
+      // Un accès direct aux pages légales (lien reçu par email, par exemple) reste dessus.
+      setCurrentPage(page => authIntent || (DIRECT_PAGES.includes(page) ? page : 'dashboard'))
       setAuthIntent(null)
       sessionStorage.removeItem('plp_auth_intent')
       window.scrollTo(0, 0)
@@ -516,7 +507,10 @@ export default function App() {
       // après la connexion, l'effet de transition reprend cette destination.
       setCurrentPage('landing')
     }
-    if (currentPage === 'auth' && isSignedIn) {
+    // Démo ou copie en attente : l'effet de reprise (plus bas) choisit la page, aucune
+    // redirection ne doit passer après lui.
+    const resuming = Boolean(pendingDemoData || pendingDuplicatePlan)
+    if (currentPage === 'auth' && isSignedIn && !resuming) {
       // Après un retour OAuth, Clerk peut déjà avoir restauré la session au premier rendu.
       // Dans ce cas l'effet de transition signed-out -> signed-in ne s'exécute pas : on
       // reprend donc l'intention persistée ici plutôt que de forcer le tableau de bord.
@@ -532,7 +526,7 @@ export default function App() {
     // connecté, qui a son propre accueil (voir DashboardHome). Le logo du header renvoie
     // ici vers 'dashboard' quand connecté (voir plus bas), donc ce cas ne couvre que les
     // accès directs à "/" (lien externe, historique navigateur, retour arrière).
-    if (currentPage === 'landing' && isSignedIn) {
+    if (currentPage === 'landing' && isSignedIn && !resuming) {
       setCurrentPage('dashboard')
     }
   }, [currentPage, isSignedIn, isLoaded, isSharedView])
@@ -661,6 +655,29 @@ export default function App() {
     setCurrentPage('result')
     window.scrollTo(0, 0)
   }
+
+  // Reprend après connexion ce que le visiteur avait demandé : l'exemple de la démo, ou la
+  // copie d'un plan partagé (dupliquer nécessite un compte). Ne dépend pas de la transition
+  // « déconnecté → connecté » : au retour d'OAuth, la session peut déjà être active au
+  // premier rendu.
+  const resumedRef = useRef(null)
+  useEffect(() => {
+    if (!isLoaded || !isSignedIn || !userId || !team.isLoaded) return
+    const pending = pendingDemoData || pendingDuplicatePlan
+    // La référence évite de reprendre deux fois la même demande (double exécution des
+    // effets en développement).
+    if (!pending || resumedRef.current === pending) return
+    resumedRef.current = pending
+    setAuthIntent(null)
+    sessionStorage.removeItem('plp_auth_intent')
+    if (pendingDemoData) {
+      loadDemoPlan(pendingDemoData)
+      setPendingDemoData(null)
+    } else {
+      handleLoadFromHistory(duplicatePlan(pendingDuplicatePlan, lang))
+      setPendingDuplicatePlan(null)
+    }
+  }, [isLoaded, isSignedIn, userId, team.isLoaded])
 
   // Depuis la carte "Bibliothèque de versions" de l'espace d'équipe (voir SpacePage.jsx) :
   // même chargement qu'ouvrir un plan depuis l'historique, mais on atterrit directement sur
@@ -1272,7 +1289,12 @@ export default function App() {
             mode={authMode}
             lang={lang}
             theme={theme}
-            onBack={() => setCurrentPage('landing')}
+            onBack={() => {
+              // Abandonner la connexion abandonne aussi la démo ou la copie demandée.
+              setPendingDemoData(null)
+              setPendingDuplicatePlan(null)
+              setCurrentPage('landing')
+            }}
             onSwitchMode={() => setAuthMode(m => m === 'signup' ? 'signin' : 'signup')}
             onOpenModal={setActiveModal}
           />
