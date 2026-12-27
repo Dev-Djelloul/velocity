@@ -21,7 +21,7 @@ const notices = {
         `Adresse : ${field(i.address, 'adresse')}`,
         `SIREN / SIRET : ${field(i.siret, 'SIRET')}${i.registrationPending ? ' (immatriculation en cours)' : ''}${i.rcs ? ` · ${i.rcs}` : ''}`,
         `Email : ${i.email}`,
-        `Téléphone : ${field(i.phone, 'téléphone')}`,
+        ...(i.phone ? [`Téléphone : ${i.phone}`] : []),
         vat('fr')
       ] },
       { h: 'Directeur de la publication', p: [field(i.director, 'directeur de la publication')] },
@@ -41,7 +41,7 @@ const notices = {
         `Address: ${field(i.address, 'address')}`,
         `SIREN / SIRET: ${field(i.siret, 'SIRET')}${i.registrationPending ? ' (registration pending)' : ''}${i.rcs ? ` · ${i.rcs}` : ''}`,
         `Email: ${i.email}`,
-        `Phone: ${field(i.phone, 'phone')}`,
+        ...(i.phone ? [`Phone: ${i.phone}`] : []),
         vat('en')
       ] },
       { h: 'Publication director', p: [field(i.director, 'publication director')] },
